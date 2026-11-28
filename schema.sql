@@ -1,9 +1,18 @@
--- ICNHAEM-2027 database schema
--- Import this into the database configured in config.php
+-- ICNHAEM-2027 Database Schema (with Participant Portal & Admin support)
+-- Import this file into your Hostinger MySQL database via phpMyAdmin
+
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    full_name VARCHAR(255) NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS abstracts (
     id INT AUTO_INCREMENT PRIMARY KEY,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    user_id INT DEFAULT NULL,
     temp_id VARCHAR(50) NOT NULL UNIQUE,
     full_abstract_id VARCHAR(50) DEFAULT NULL,
     full_name VARCHAR(255) NOT NULL,
@@ -22,12 +31,15 @@ CREATE TABLE IF NOT EXISTS abstracts (
     comm_author_affiliation TEXT DEFAULT NULL,
     presentation_preference VARCHAR(100) DEFAULT NULL,
     status ENUM('pending','accepted','rejected') NOT NULL DEFAULT 'pending',
-    agreed TINYINT(1) NOT NULL DEFAULT 0
+    agreed TINYINT(1) NOT NULL DEFAULT 0,
+    INDEX idx_abstracts_email (email),
+    INDEX idx_abstracts_user (user_id)
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS registrations (
     id INT AUTO_INCREMENT PRIMARY KEY,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    user_id INT DEFAULT NULL,
     reg_temp_id VARCHAR(50) DEFAULT NULL,
     reg_full_id VARCHAR(50) DEFAULT NULL,
     full_name VARCHAR(255) NOT NULL,
@@ -51,5 +63,7 @@ CREATE TABLE IF NOT EXISTS registrations (
     payment_proof VARCHAR(255) DEFAULT NULL,
     student_doc VARCHAR(255) DEFAULT NULL,
     status ENUM('pending','confirmed','rejected') NOT NULL DEFAULT 'pending',
-    agreed TINYINT(1) NOT NULL DEFAULT 0
+    agreed TINYINT(1) NOT NULL DEFAULT 0,
+    INDEX idx_registrations_email (email),
+    INDEX idx_registrations_user (user_id)
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
