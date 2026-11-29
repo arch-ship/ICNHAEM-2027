@@ -1,23 +1,19 @@
-# ICNHAEM-2027 Official Conference Website
+# ICNHAEM-2027 Official Conference Website (Hostinger Ready)
 
-Website for **ICNHAEM-2027** — *International Conference on Nanomaterials, Hydrogen and Advanced Energy Materials and Devices* (**18–20 March 2027**, Banaras Hindu University, Varanasi, India).
+Official website for **ICNHAEM-2027** — *International Conference on Nanomaterials, Hydrogen and Advanced Energy Materials and Devices* (**18–20 March 2027**, Banaras Hindu University, Varanasi, India).
 
-Organised by the **Students of Prof. O. N. Srivastava & Onkar Nath Educational Society, Varanasi, India**.
-Dedicated to **Padma Shri Prof. O. N. Srivastava (31.12.1942 – 24.04.2021)**.
+## Folder Structure
 
-## Pages Included
+- `/` — Frontend HTML pages (`index.html`, `about.html`, `abstract.html`, `registration.html`, `contact.html`, `portal.html`) & `.htaccess`
+- `/api/` — PHP backend endpoints (`config.php`, `schema.sql`, `abstract.php`, `registration.php`, `auth.php`, `admin.php`)
+- `/assets/` — Static assets (`css/style.css`, `js/`, `images/`, `files/abstract-template.docx`)
+- `/uploads/` — Protected server storage for submitted abstracts, payment proofs, and student IDs
 
-| File | Description |
-| --- | --- |
-| `index.html` | Home — BHU hero, countdown, scope & scientific graphic, 4 thematic tracks, Prof. O. N. Srivastava dedication, leadership, key dates & fee summary |
-| `about.html` | Scope, dedication, thematic tracks, searchable Organizing (14) & Advisory (53) committees, and BHU venue |
-| `abstract.php` | Abstract submission guidelines, `.docx` template download, and PHP/MySQL submission form |
-| `registration.php` | Brochure registration fees (Faculty Rs. 5,000, Post Doc. Rs. 3,000, PhD Students Rs. 2,500) and online registration form |
-| `contact.html` | Convener, Co-Convener, both Organizing Secretaries, mailto contact form, and Varanasi travel info |
+## Quick Hostinger Setup
 
-## Deployment (Hostinger / PHP + MySQL)
-
-1. Extract this ZIP directly into `public_html` (so `index.html` is at the root).
-2. Create a MySQL database in Hostinger hPanel and import `schema.sql` via phpMyAdmin.
-3. Update database credentials and committee e-mails in `config.php`.
-4. Ensure `uploads/abstract/` and `uploads/registration/` are writable.
+1. Extract this ZIP directly into `public_html`.
+2. Copy your 4 extra BHU campus photos (`bhu-main-gate.jpg`, `bhu-historic.jpg`, `bhu-library.jpg`, `bhu-gate-night.jpg`) into `assets/images/`.
+3. Create a MySQL database & user in Hostinger hPanel -> Databases -> Management.
+4. Open phpMyAdmin and import `api/schema.sql`.
+5. Edit `api/config.php` with your real Hostinger MySQL credentials and a strong `ADMIN_PASS`.
+6. Access the Admin Panel at `https://icnhaem2027.com/api/admin.php`.
