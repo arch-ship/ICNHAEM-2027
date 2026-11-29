@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Participant Portal | ICNHAEM-2027</title>
+    <meta name="description" content="Sign in or create an account to track your ICNHAEM-2027 abstract acceptance and registration confirmation status.">
+    <link rel="canonical" href="https://icnhaem2027.com/portal.html">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700;1,6..72,500&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<header class="site-header">
+    <div class="container header-inner">
+        <a href="index.html" class="brand" aria-label="Banaras Hindu University — ICNHAEM 2027 home">
+            <img src="assets/images/bhu-emblem.png" alt="Banaras Hindu University Official Logo" class="brand-logo-full">
+        </a>
+        <nav class="nav" aria-label="Primary navigation">
+            <a href="index.html" class="nav-link">Home</a>
+            <a href="about.html" class="nav-link">About &amp; Committee</a>
+            <a href="abstract.html" class="nav-link">Abstract</a>
+            <a href="registration.html" class="nav-link">Registration</a>
+            <a href="contact.html" class="nav-link">Contact</a>
+            <a href="portal.html" class="nav-link active">Portal</a>
+        </nav>
+        <a href="registration.html" class="btn btn-primary btn-small nav-cta">Register Now <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
+        <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
+            <span class="material-symbols-rounded" aria-hidden="true">menu</span>
+        </button>
+    </div>
+    <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation">
+        <a href="index.html">Home</a>
+        <a href="about.html">About &amp; Committee</a>
+        <a href="abstract.html">Abstract</a>
+        <a href="registration.html">Registration</a>
+        <a href="contact.html">Contact</a>
+        <a href="portal.html" class="active">Portal</a>
+        <a href="registration.html" class="mobile-cta">Register Now</a>
+    </nav>
+</header>
+
+<main>
+    <section class="page-hero">
+        <div class="container">
+            <div class="page-hero-top">
+                <div class="breadcrumb"><a href="index.html">Home</a><span>/</span>Participant Portal</div>
+                <span class="page-conf-tag">ICNHAEM-2027 · 18–20 March 2027</span>
+            </div>
+            <h1>Participant Portal</h1>
+            <p>Sign in or create an account to track your abstract review and registration status in real time.</p>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="container">
+
+            <!-- Guest / Auth View -->
+            <div id="authView" class="auth-shell">
+                <div class="notice notice-info">
+                    <span class="material-symbols-rounded" aria-hidden="true">info</span>
+                    <span><strong>Login is optional:</strong> You can also submit directly on <a href="abstract.html"><strong>Abstract</strong></a> or <a href="registration.html"><strong>Registration</strong></a>. Creating an account anytime with the <strong>same e-mail</strong> automatically links all your past submissions here.</span>
+                </div>
+
+                <div class="form-card">
+                    <div class="committee-tabs" style="margin-bottom:22px;">
+                        <button type="button" class="tab-btn active" id="tabLogin">Sign In</button>
+                        <button type="button" class="tab-btn" id="tabRegister">Create Account</button>
+                    </div>
+
+                    <div class="alert alert-error" id="authError" role="alert"></div>
+
+                    <!-- Sign In Form -->
+                    <form id="loginForm" novalidate>
+                        <input type="hidden" name="action" value="login">
+                        <input type="hidden" name="csrf_token" class="csrf-field" value="">
+                        <div class="form-grid" style="grid-template-columns:1fr;">
+                            <div class="field">
+                                <label for="login_email">E-mail address <span class="req">*</span></label>
+                                <input id="login_email" name="email" type="email" required placeholder="you@university.edu" autocomplete="email">
+                            </div>
+                            <div class="field">
+                                <label for="login_password">Password <span class="req">*</span></label>
+                                <div class="password-wrap">
+                                    <input id="login_password" name="password" type="password" required placeholder="Enter your password" autocomplete="current-password">
+                                    <div class="pw-actions">
+                                        <button type="button" class="pw-icon-btn" id="toggleLoginPw" title="Show/hide password" aria-label="Show or hide password">
+                                            <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-footer">
+                            <button type="submit" class="btn btn-primary" style="width:100%;">Sign In <span class="material-symbols-rounded" aria-hidden="true">login</span></button>
+                        </div>
+                    </form>
+
+                    <!-- Create Account Form (with icon-only Random Password + Cross buttons) -->
+                    <form id="registerForm" style="display:none;" novalidate>
+                        <input type="hidden" name="action" value="register">
+                        <input type="hidden" name="csrf_token" class="csrf-field" value="">
+                        <div class="form-grid" style="grid-template-columns:1fr;">
+                            <div class="field">
+                                <label for="reg_name">Full name <span class="req">*</span></label>
+                                <input id="reg_name" name="full_name" type="text" required placeholder="Dr. / Mr. / Ms. Full Name" autocomplete="name">
+                            </div>
+                            <div class="field">
+                                <label for="reg_email">E-mail address <span class="req">*</span></label>
+                                <input id="reg_email" name="email" type="email" required placeholder="Use the same e-mail as your submissions" autocomplete="email">
+                            </div>
+                            <div class="field">
+                                <label for="reg_password">Password <span class="req">*</span></label>
+                                <div class="password-wrap">
+                                    <input id="reg_password" name="password" type="password" required minlength="6" placeholder="Enter password or click dice icon" autocomplete="new-password">
+                                    <div class="pw-actions">
+                                        <button type="button" class="pw-icon-btn" id="genPwBtn" title="Generate random password" aria-label="Generate random password">
+                                            <span class="material-symbols-rounded" aria-hidden="true">casino</span>
+                                        </button>
+                                        <button type="button" class="pw-icon-btn pw-clear hidden" id="clearPwBtn" title="Clear password" aria-label="Clear generated password">
+                                            <span class="material-symbols-rounded" aria-hidden="true">close</span>
+                                        </button>
+                                        <button type="button" class="pw-icon-btn" id="toggleRegPw" title="Show/hide password" aria-label="Show or hide password">
+                                            <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                <span class="field-hint" id="pwHint">Minimum 6 characters. Click the dice icon to auto-generate a strong password.</span>
+                            </div>
+                        </div>
+                        <div class="form-footer">
+                            <button type="submit" class="btn btn-primary" style="width:100%;">Create Account <span class="material-symbols-rounded" aria-hidden="true">person_add</span></button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Logged-In Dashboard View -->
+            <div id="dashboardView" style="display:none;">
+                <div class="portal-header-bar">
+                    <div>
+                        <span class="eyebrow">Signed In</span>
+                        <h2 class="panel-title" style="margin-bottom:2px;" id="userWelcome">Welcome</h2>
+                        <p style="font-size:0.88rem; margin:0;" id="userEmailLabel"></p>
+                    </div>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                        <a href="abstract.html" class="btn btn-ghost btn-small">Submit Abstract</a>
+                        <a href="registration.html" class="btn btn-primary btn-small">Register</a>
+                        <button type="button" id="logoutBtn" class="btn btn-ghost btn-small">Sign Out</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-2">
+                    <!-- My Abstracts -->
+                    <div class="panel">
+                        <span class="eyebrow">Submissions</span>
+                        <h3 class="panel-title">My Abstracts</h3>
+                        <div id="abstractsList">
+                            <p style="color:var(--muted);">Loading...</p>
+                        </div>
+                    </div>
+
+                    <!-- My Registrations -->
+                    <div class="panel">
+                        <span class="eyebrow">Participation</span>
+                        <h3 class="panel-title">My Registrations</h3>
+                        <div id="registrationsList">
+                            <p style="color:var(--muted);">Loading...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="container">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <a href="index.html" class="brand" aria-label="Banaras Hindu University">
+                    <img src="assets/images/bhu-emblem.png" alt="Banaras Hindu University Official Logo" class="brand-logo-full">
+                </a>
+                <div class="footer-conf-name">ICNHAEM <span>2027</span></div>
+                <p>International Conference on Nanomaterials, Hydrogen and Advanced Energy Materials and Devices.</p>
+                <p>18–20 March 2027 · Banaras Hindu University, Varanasi, India</p>
+            </div>
+            <div>
+                <h4>Explore</h4>
+                <ul class="footer-links">
+                    <li><a href="index.html">Home</a></li>
+                    <li><a href="about.html">About &amp; Committee</a></li>
+                    <li><a href="abstract.html">Abstract Submission</a></li>
+                    <li><a href="registration.html">Registration</a></li>
+                    <li><a href="portal.html">Participant Portal</a></li>
+                    <li><a href="contact.html">Contact</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>Conference</h4>
+                <ul class="footer-links">
+                    <li><a href="about.html#themes">Thematic Areas</a></li>
+                    <li><a href="about.html#committee">Organizing &amp; Advisory</a></li>
+                    <li><a href="about.html#dedication">Prof. O. N. Srivastava</a></li>
+                    <li><a href="registration.html#fees">Registration Fees</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>Get in Touch</h4>
+                <div class="footer-line"><span class="material-symbols-rounded" aria-hidden="true">mail</span><a href="mailto:info@icnhaem2027.com">info@icnhaem2027.com</a></div>
+                <div class="footer-line"><span class="material-symbols-rounded" aria-hidden="true">location_on</span><span>Banaras Hindu University<br>Varanasi, Uttar Pradesh, India</span></div>
+                <div class="footer-line"><span class="material-symbols-rounded" aria-hidden="true">language</span><a href="https://icnhaem2027.com">icnhaem2027.com</a></div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2027 ICNHAEM-2027. All rights reserved.</p>
+            <p>Organised by Students of Prof. O. N. Srivastava &amp; Onkar Nath Educational Society, Varanasi, India</p>
+        </div>
+    </div>
+</footer>
+
+<script src="assets/js/main.js"></script>
+<script>
+(function () {
+    'use strict';
+
+    var authView = document.getElementById('authView');
+    var dashView = document.getElementById('dashboardView');
+    var authError = document.getElementById('authError');
+    var tabLogin = document.getElementById('tabLogin');
+    var tabRegister = document.getElementById('tabRegister');
+    var loginForm = document.getElementById('loginForm');
+    var registerForm = document.getElementById('registerForm');
+
+    var regPw = document.getElementById('reg_password');
+    var genPwBtn = document.getElementById('genPwBtn');
+    var clearPwBtn = document.getElementById('clearPwBtn');
+    var toggleRegPw = document.getElementById('toggleRegPw');
+    var toggleLoginPw = document.getElementById('toggleLoginPw');
+    var loginPw = document.getElementById('login_password');
+    var pwHint = document.getElementById('pwHint');
+
+    function setCsrf(token) {
+        document.querySelectorAll('.csrf-field').forEach(function (el) { el.value = token || ''; });
+    }
+
+    function showError(msg) {
+        authError.textContent = msg;
+        authError.classList.add('show');
+    }
+    function hideError() {
+        authError.classList.remove('show');
+    }
+
+    /* Tabs */
+    tabLogin.addEventListener('click', function () {
+        tabLogin.classList.add('active');
+        tabRegister.classList.remove('active');
+        loginForm.style.display = 'block';
+        registerForm.style.display = 'none';
+        hideError();
+    });
+    tabRegister.addEventListener('click', function () {
+        tabRegister.classList.add('active');
+        tabLogin.classList.remove('active');
+        registerForm.style.display = 'block';
+        loginForm.style.display = 'none';
+        hideError();
+    });
+
+    /* Strong Random Password Generator (icon-only) + Cross Button */
+    function generateStrongPassword(len) {
+        var upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+        var lower = 'abcdefghijkmnopqrstuvwxyz';
+        var nums  = '23456789';
+        var syms  = '@#$%&*!?';
+        var all   = upper + lower + nums + syms;
+        var chars = [
+            upper[Math.floor(Math.random() * upper.length)],
+            lower[Math.floor(Math.random() * lower.length)],
+            nums[Math.floor(Math.random() * nums.length)],
+            syms[Math.floor(Math.random() * syms.length)]
+        ];
+        for (var i = chars.length; i < len; i++) {
+            chars.push(all[Math.floor(Math.random() * all.length)]);
+        }
+        for (var j = chars.length - 1; j > 0; j--) {
+            var k = Math.floor(Math.random() * (j + 1));
+            var tmp = chars[j]; chars[j] = chars[k]; chars[k] = tmp;
+        }
+        return chars.join('');
+    }
+
+    genPwBtn.addEventListener('click', function () {
+        regPw.value = generateStrongPassword(12);
+        regPw.type = 'text';
+        toggleRegPw.querySelector('span').textContent = 'visibility_off';
+        clearPwBtn.classList.remove('hidden');
+        pwHint.textContent = 'Random password generated. Copy & save it, or click the cross icon to enter your own.';
+    });
+
+    clearPwBtn.addEventListener('click', function () {
+        regPw.value = '';
+        regPw.type = 'password';
+        toggleRegPw.querySelector('span').textContent = 'visibility';
+        clearPwBtn.classList.add('hidden');
+        pwHint.textContent = 'Minimum 6 characters. Click the dice icon to auto-generate a strong password.';
+        regPw.focus();
+    });
+
+    regPw.addEventListener('input', function () {
+        if (!regPw.value) clearPwBtn.classList.add('hidden');
+    });
+
+    function wireEye(btn, input) {
+        btn.addEventListener('click', function () {
+            var isHidden = input.type === 'password';
+            input.type = isHidden ? 'text' : 'password';
+            btn.querySelector('span').textContent = isHidden ? 'visibility_off' : 'visibility';
+        });
+    }
+    wireEye(toggleRegPw, regPw);
+    wireEye(toggleLoginPw, loginPw);
+
+    /* Status badge helper */
+    function statusBadge(type, status) {
+        var s = (status || 'pending').toLowerCase();
+        var label = s;
+        if (type === 'abstract') {
+            if (s === 'pending') label = 'Pending Review';
+            else if (s === 'accepted') label = 'Abstract Accepted';
+            else if (s === 'rejected') label = 'Not Accepted';
+        } else {
+            if (s === 'pending') label = 'Under Verification';
+            else if (s === 'confirmed') label = 'Registration Successful';
+            else if (s === 'rejected') label = 'Rejected';
+        }
+        return '<span class="status-badge status-' + s + '">' + label + '</span>';
+    }
+
+    function esc(str) {
+        var d = document.createElement('div');
+        d.textContent = str || '';
+        return d.innerHTML;
+    }
+
+    function loadDashboard(user) {
+        authView.style.display = 'none';
+        dashView.style.display = 'block';
+        document.getElementById('userWelcome').textContent = 'Welcome, ' + (user.full_name || 'Participant');
+        document.getElementById('userEmailLabel').textContent = user.email || '';
+
+        fetch('api/auth.php?action=submissions', { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                var aBox = document.getElementById('abstractsList');
+                var rBox = document.getElementById('registrationsList');
+
+                if (!data.abstracts || !data.abstracts.length) {
+                    aBox.innerHTML = '<p style="color:var(--muted);">No abstracts submitted yet under this e-mail. <a href="abstract.html"><strong>Submit an abstract &rarr;</strong></a></p>';
+                } else {
+                    aBox.innerHTML = data.abstracts.map(function (a) {
+                        return '<div style="padding:14px 0; border-bottom:1px solid var(--line);">' +
+                            '<div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:6px;">' +
+                            '<strong>' + esc(a.full_abstract_id || a.temp_id) + '</strong>' +
+                            statusBadge('abstract', a.status) +
+                            '</div>' +
+                            '<div style="font-weight:600; color:var(--ink); margin-bottom:4px;">' + esc(a.abstract_title) + '</div>' +
+                            '<div style="font-size:0.82rem; color:var(--muted);">' + esc(a.presentation_preference) + ' · Submitted ' + esc((a.created_at || '').slice(0, 10)) + '</div>' +
+                            '</div>';
+                    }).join('');
+                }
+
+                if (!data.registrations || !data.registrations.length) {
+                    rBox.innerHTML = '<p style="color:var(--muted);">No registrations found yet under this e-mail. <a href="registration.html"><strong>Complete registration &rarr;</strong></a></p>';
+                } else {
+                    rBox.innerHTML = data.registrations.map(function (reg) {
+                        return '<div style="padding:14px 0; border-bottom:1px solid var(--line);">' +
+                            '<div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:6px;">' +
+                            '<strong>' + esc(reg.reg_full_id || reg.reg_temp_id) + '</strong>' +
+                            statusBadge('registration', reg.status) +
+                            '</div>' +
+                            '<div style="font-weight:600; color:var(--ink); margin-bottom:4px;">' + esc(reg.fee_category) + ' (' + esc(reg.currency) + ' ' + esc(reg.fee_paid) + ')</div>' +
+                            '<div style="font-size:0.82rem; color:var(--muted);">Txn: ' + esc(reg.transaction_id) + ' · ' + esc(reg.participation_type) + '</div>' +
+                            '</div>';
+                    }).join('');
+                }
+            })
+            .catch(function () {
+                document.getElementById('abstractsList').innerHTML = '<p style="color:var(--muted);">Portal requires PHP &amp; MySQL hosting (Hostinger).</p>';
+                document.getElementById('registrationsList').innerHTML = '';
+            });
+    }
+
+    function submitAuth(form) {
+        hideError();
+        if (!form.reportValidity()) return;
+        var btn = form.querySelector('[type="submit"]');
+        if (btn) btn.disabled = true;
+        fetch('api/auth.php', {
+            method: 'POST',
+            body: new FormData(form),
+            credentials: 'same-origin'
+        })
+            .then(function (r) { return r.json().catch(function () { throw new Error('Portal login requires Hostinger PHP/MySQL hosting.'); }); })
+            .then(function (data) {
+                if (data.success && data.user) {
+                    loadDashboard(data.user);
+                } else {
+                    showError(data.error || 'Authentication failed.');
+                }
+            })
+            .catch(function (err) { showError(err.message); })
+            .finally(function () { if (btn) btn.disabled = false; });
+    }
+
+    loginForm.addEventListener('submit', function (e) { e.preventDefault(); submitAuth(loginForm); });
+    registerForm.addEventListener('submit', function (e) { e.preventDefault(); submitAuth(registerForm); });
+
+    document.getElementById('logoutBtn').addEventListener('click', function () {
+        var fd = new FormData();
+        fd.append('action', 'logout');
+        fd.append('csrf_token', document.querySelector('.csrf-field').value);
+        fetch('api/auth.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+            .finally(function () {
+                dashView.style.display = 'none';
+                authView.style.display = 'block';
+            });
+    });
+
+    /* Check session on page load */
+    fetch('api/auth.php?action=me', { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (data.csrf_token) setCsrf(data.csrf_token);
+            if (data.logged_in && data.user) loadDashboard(data.user);
+        })
+        .catch(function () { /* Static preview mode */ });
+})();
+</script>
+</body>
+</html>
