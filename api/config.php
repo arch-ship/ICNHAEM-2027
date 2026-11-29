@@ -4,6 +4,10 @@
  * Fill in your Hostinger MySQL credentials & Admin password before deploying.
  * This file is blocked from direct web access by .htaccess.
  */
+// Load live Hostinger credentials if present (never stored on GitHub)
+if (file_exists(__DIR__ . '/config.local.php')) {
+    require_once __DIR__ . '/config.local.php';
+}
 
 // --- Database (Update with your Hostinger MySQL details) ------------------
 define('DB_HOST', 'localhost');
