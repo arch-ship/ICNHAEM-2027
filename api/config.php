@@ -25,8 +25,8 @@ define('NOTIFY_EMAILS', [
 ]);
 
 // --- Upload directories ---------------------------------------------------
-define('ABSTRACT_UPLOAD_DIR', __DIR__ . '/uploads/abstract/');
-define('UPLOAD_DIR', __DIR__ . '/uploads/registration/');
+define('ABSTRACT_UPLOAD_DIR', dirname(__DIR__) . '/uploads/abstract/');
+define('UPLOAD_DIR', dirname(__DIR__) . '/uploads/registration/');
 
 // --- Conference details ---------------------------------------------------
 define('CONF_NAME', 'ICNHAEM-2027');
