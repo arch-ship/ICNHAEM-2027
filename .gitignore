@@ -1,0 +1,19 @@
+# Sensitive credentials (keep real config.php only on Hostinger)
+api/config.php
+.env
+
+# User-uploaded files (keep .htaccess security rules)
+uploads/abstract/*
+!uploads/abstract/.htaccess
+uploads/registration/*
+!uploads/registration/.htaccess
+
+# Logs & temporary files
+*.log
+*.zip
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
