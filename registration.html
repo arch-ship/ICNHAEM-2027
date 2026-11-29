@@ -9,14 +9,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700;1,6..72,500&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
 
 <header class="site-header">
     <div class="container header-inner">
         <a href="index.html" class="brand" aria-label="Banaras Hindu University — ICNHAEM 2027 home">
-            <img src="images/bhu-emblem.png" alt="Banaras Hindu University Official Logo" class="brand-logo-full">
+            <img src="assets/images/bhu-emblem.png" alt="Banaras Hindu University Official Logo" class="brand-logo-full">
         </a>
         <nav class="nav" aria-label="Primary navigation">
             <a href="index.html" class="nav-link">Home</a>
@@ -24,6 +24,7 @@
             <a href="abstract.html" class="nav-link">Abstract</a>
             <a href="registration.html" class="nav-link">Registration</a>
             <a href="contact.html" class="nav-link">Contact</a>
+            <a href="portal.html" class="nav-link">Portal</a>
         </nav>
         <a href="registration.html" class="btn btn-primary btn-small nav-cta">Register Now <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
         <button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
@@ -36,6 +37,7 @@
         <a href="abstract.html">Abstract</a>
         <a href="registration.html">Registration</a>
         <a href="contact.html">Contact</a>
+        <a href="portal.html">Portal</a>
         <a href="registration.html" class="mobile-cta">Register Now</a>
     </nav>
 </header>
@@ -76,12 +78,16 @@
                 <span>Payment link and bank transfer details will be updated here once finalized by the organizing committee. Keep your payment receipt ready before filling the form below.</span>
             </div>
 
+            <div class="optional-login-bar reveal">
+                <span><strong>Track your status:</strong> <a href="portal.html"><strong>Sign in or create an account</strong></a> — or submit directly below and auto-link later using the same e-mail.</span>
+                <a href="portal.html" class="btn btn-ghost btn-small">Open Portal</a>
+            </div>
             <div class="form-card mt-2 reveal">
                 <span class="eyebrow">Online Registration Form</span>
                 <h2 class="panel-title">Complete Your Registration</h2>
                 <p style="font-size:.9rem; margin-bottom:22px;">Fields marked <span class="req">*</span> are mandatory.</p>
 
-                <form id="registrationForm" action="registration.php" method="POST" enctype="multipart/form-data" novalidate>
+                <form id="registrationForm" action="api/registration.php" method="POST" enctype="multipart/form-data" novalidate>
                     <input type="hidden" name="csrf_token" id="csrf_token" value="">
                     <div class="sr-only" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 
@@ -155,7 +161,7 @@
         <div class="footer-grid">
             <div class="footer-brand">
                 <a href="index.html" class="brand" aria-label="Banaras Hindu University">
-                    <img src="images/bhu-emblem.png" alt="Banaras Hindu University Official Logo" class="brand-logo-full">
+                    <img src="assets/images/bhu-emblem.png" alt="Banaras Hindu University Official Logo" class="brand-logo-full">
                 </a>
                 <div class="footer-conf-name">ICNHAEM <span>2027</span></div>
                 <p>International Conference on Nanomaterials, Hydrogen and Advanced Energy Materials and Devices.</p>
@@ -194,7 +200,7 @@
     </div>
 </footer>
 
-<script src="js/main.js"></script>
-<script src="js/registration.js"></script>
+<script src="assets/js/main.js"></script>
+<script src="assets/js/registration.js"></script>
 </body>
 </html>
