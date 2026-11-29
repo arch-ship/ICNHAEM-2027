@@ -1,2 +1,2 @@
-# Directory listing is disabled in the site-wide .htaccess.
-# The root .htaccess also blocks PHP execution in this directory.
+Options -Indexes
+Require all denied
