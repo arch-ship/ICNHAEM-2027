@@ -3,9 +3,9 @@
   Require all denied
 </FilesMatch>
 
-<Files "config.php">
+<FilesMatch "^config(\.local)?\.php$">
   Require all denied
-</Files>
+</FilesMatch>
 
 # Block PHP execution in upload and static file directories
 RewriteEngine On
