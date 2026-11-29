@@ -9,6 +9,17 @@
     var successBox = document.getElementById('formSuccess');
     var successId = document.getElementById('successTempId');
 
+    /* Fetch CSRF token from PHP backend when hosted on Hostinger */
+    var csrfInput = form.querySelector('input[name="csrf_token"]');
+    function loadCsrf(endpoint) {
+        if (!csrfInput) return Promise.resolve();
+        return fetch(endpoint + '?csrf=1', { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) { if (d && d.csrf_token) csrfInput.value = d.csrf_token; })
+            .catch(function () { /* Static preview (e.g. Render) without PHP */ });
+    }
+    loadCsrf('api/abstract.php');
+
     function hide(el) { if (el) el.classList.remove('show'); }
     function show(el) { if (el) el.classList.add('show'); }
 
@@ -35,13 +46,13 @@
 
         if (button) { button.disabled = true; button.textContent = 'Submitting…'; }
 
-        fetch('abstract.php', {
+        fetch('api/abstract.php', {
             method: 'POST',
             body: new FormData(form),
             credentials: 'same-origin',
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         })
-            .then(function (r) { return r.json().catch(function () { throw new Error('Unexpected server response.'); }); })
+            .then(function (r) { return r.json().catch(function () { throw new Error('Form submission requires PHP hosting (Hostinger). In static preview mode, submissions are disabled.'); }); })
             .then(function (data) {
                 if (data.success) {
                     if (successId) successId.textContent = data.temp_id || '';
