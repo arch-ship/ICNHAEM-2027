@@ -1322,6 +1322,37 @@ tbody tr:nth-child(even) { background: #FCFBF9; }
 }
 .footer-bottom p { color: inherit; margin: 0; }
 
+/* Footer Developer Section */
+.footer-dev {
+    margin-top: 32px;
+    padding: 0;
+}
+
+.footer-dev-label {
+    color: #bdb8b8;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 400;
+    line-height: 1.5;
+    margin: 0 0 24px 0;
+}
+
+.footer-dev-links {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+}
+
+.footer-dev-links a {
+    color: #a51f29;
+    text-decoration: none;
+}
+
+.footer-dev-sep {
+    color: #bdb8b8;
+}
+
 /* ---------- Scroll Reveal ---------- */
 .reveal {
     opacity: 0;
