@@ -1,4 +1,4 @@
-# Block sensitive files
+# Block sensitive files anywhere
 <FilesMatch "\.(sql|md|log|txt|env)$">
   Require all denied
 </FilesMatch>
@@ -7,9 +7,9 @@
   Require all denied
 </Files>
 
-# Block PHP execution in upload directories
+# Block PHP execution in upload and static file directories
 RewriteEngine On
-RewriteRule ^(uploads|files)/.*\.(php|php[0-9]?|phtml|phar|pht)$ - [F,L]
+RewriteRule ^(uploads|assets/files)/.*\.(php|php[0-9]?|phtml|phar|pht)$ - [F,L]
 
 # Disable directory listing
 Options -Indexes
