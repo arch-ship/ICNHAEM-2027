@@ -157,8 +157,16 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
                                 <input id="admin_user" name="username" type="text" required autocomplete="username">
                             </div>
                             <div class="field">
-                                <label for="admin_pass">Password</label>
-                                <input id="admin_pass" name="password" type="password" required autocomplete="current-password">
+                                <label for="admin_pass_display">Password</label>
+                                <div class="password-wrap">
+                                    <input id="admin_pass_display" type="text" required placeholder="Enter admin password" autocomplete="off" spellcheck="false">
+                                    <input id="admin_pass" name="password" type="hidden" value="">
+                                    <div class="pw-actions">
+                                        <button type="button" class="pw-icon-btn" id="toggleAdminPw" title="Show/hide password" aria-label="Show or hide password">
+                                            <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                         <div class="form-footer">
@@ -275,5 +283,37 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
         <?php endif; ?>
     </div>
 </main>
+
+<script>
+(function () {
+    var disp = document.getElementById('admin_pass_display');
+    var hidden = document.getElementById('admin_pass');
+    var eye = document.getElementById('toggleAdminPw');
+    if (!disp || !hidden) return;
+    var masked = true;
+    function render() {
+        disp.value = masked ? '*'.repeat(hidden.value.length) : hidden.value;
+        if (eye) eye.querySelector('span').textContent = masked ? 'visibility' : 'visibility_off';
+    }
+    disp.addEventListener('beforeinput', function (e) {
+        if (!masked) return;
+        e.preventDefault();
+        var val = hidden.value, s = disp.selectionStart || 0, end = disp.selectionEnd || 0, next = val, pos = s;
+        if (e.inputType === 'insertText' || e.inputType === 'insertFromPaste') {
+            var ins = e.data || ''; next = val.slice(0, s) + ins + val.slice(end); pos = s + ins.length;
+        } else if (e.inputType === 'deleteContentBackward') {
+            if (s === end && s > 0) { next = val.slice(0, s - 1) + val.slice(end); pos = s - 1; }
+            else { next = val.slice(0, s) + val.slice(end); pos = s; }
+        } else if (e.inputType === 'deleteContentForward') {
+            next = (s === end) ? val.slice(0, s) + val.slice(end + 1) : val.slice(0, s) + val.slice(end);
+        } else if (e.inputType === 'deleteByCut' || e.inputType === 'deleteContent') {
+            next = val.slice(0, s) + val.slice(end);
+        } else { return; }
+        hidden.value = next; render(); disp.setSelectionRange(pos, pos);
+    });
+    disp.addEventListener('input', function () { if (!masked) hidden.value = disp.value; });
+    if (eye) eye.addEventListener('click', function () { masked = !masked; render(); });
+})();
+</script>
 </body>
 </html>
