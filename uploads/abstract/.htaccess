@@ -1,1 +1,2 @@
-# Abstract uploads: no directory listing (see site-wide .htaccess).
+Options -Indexes
+Require all denied
