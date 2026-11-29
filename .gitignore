@@ -1,5 +1,6 @@
 # Sensitive credentials (keep real config.php only on Hostinger)
 api/config.php
+api/config.local.php
 .env
 
 # User-uploaded files (keep .htaccess security rules)
