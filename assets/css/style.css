@@ -1541,3 +1541,123 @@ tbody tr:nth-child(even) { background: #FCFBF9; }
     font-size: 0.8rem;
     user-select: none;
 }
+
+/* ---------- Rotating News Ticker Bar ---------- */
+.news-ticker {
+    background: #3A0709;
+    border-bottom: 1px solid rgba(212, 165, 55, 0.35);
+    color: #FDE68A;
+    font-family: var(--font-display);
+    font-size: 0.84rem;
+    font-weight: 600;
+    overflow: hidden;
+    white-space: nowrap;
+    position: relative;
+}
+.news-ticker-track {
+    display: inline-flex;
+    align-items: center;
+    gap: 36px;
+    padding: 9px 0;
+    will-change: transform;
+    animation: tickerScroll 34s linear infinite;
+}
+.news-ticker:hover .news-ticker-track {
+    animation-play-state: paused;
+}
+.news-ticker-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.news-ticker-item a {
+    color: #FFFFFF;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.news-ticker-item a:hover {
+    color: #F5C963;
+}
+@keyframes tickerScroll {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .news-ticker-track { animation: none; white-space: normal; padding: 10px 16px; }
+}
+
+/* ---------- FAQ Accordion ---------- */
+.faq-list {
+    display: grid;
+    gap: 12px;
+    max-width: 920px;
+    margin: 0 auto;
+}
+.faq-item {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.faq-item[open] {
+    border-color: rgba(122, 18, 22, 0.35);
+    box-shadow: var(--shadow);
+}
+.faq-item summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 18px 22px;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    user-select: none;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after {
+    content: '+';
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--maroon);
+    line-height: 1;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+.faq-item[open] summary::after {
+    content: '−';
+    color: var(--gold);
+}
+.faq-answer {
+    padding: 0 22px 18px;
+    font-size: 0.94rem;
+    color: var(--ink-soft);
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+}
+
+/* ---------- Footer Total Visits Badge ---------- */
+.footer-visits {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(212, 165, 55, 0.14);
+    border: 1px solid rgba(212, 165, 55, 0.38);
+    font-family: var(--font-display);
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #FDE68A;
+    text-transform: uppercase;
+}
+.footer-visits span {
+    color: #FFFFFF;
+    font-weight: 800;
+}
