@@ -157,4 +157,19 @@
             }
         });
     }
+
+    /* ---------- Live Total Visits Counter ---------- */
+    var visitEl = document.getElementById('visitCount');
+    if (visitEl) {
+        fetch('api/visits.php', { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (data && typeof data.visits === 'number') {
+                    visitEl.textContent = data.visits.toLocaleString('en-IN');
+                }
+            })
+            .catch(function () {
+                visitEl.textContent = '1';
+            });
+    }
 })();
