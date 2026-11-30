@@ -1354,6 +1354,7 @@ tbody tr:nth-child(even) { background: #FCFBF9; }
     margin: 0;
 }
 
+
 /* ---------- Footer Developer Credit ---------- */
 .footer-dev {
     margin-top: 0;
@@ -1364,12 +1365,12 @@ tbody tr:nth-child(even) { background: #FCFBF9; }
 .footer-dev-label {
     color: rgba(255, 255, 255, 0.72);
     font-family: inherit;
-    font-size: 1.15rem;
-    font-weight: 700;
+    font-size: 0.82rem;
+    font-weight: 600;
     line-height: 1.5;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    margin: 0 0 32px;
+    margin: 0 0 24px;
 }
 
 .footer-dev-links {
@@ -1377,62 +1378,47 @@ tbody tr:nth-child(even) { background: #FCFBF9; }
     align-items: center;
     justify-content: center;
     flex-wrap: wrap;
-    gap: 42px;
+    gap: 32px;
     margin: 0;
 }
 
 .footer-dev-links a {
     color: #F5C963;
-    font-size: 1.5rem;
-    font-weight: 700;
+    font-size: 0.9rem;
+    font-weight: 600;
     text-decoration: none;
     transition: color 0.2s ease;
 }
 
-.footer-dev-links a:hover {
-    color: #FDE68A;
+.footer-dev-links a:hover,
+.footer-dev-links a:focus,
+.footer-dev-links a:active {
+    color: #FFFFFF;
 }
 
 .footer-dev-sep {
     color: rgba(255, 255, 255, 0.35);
-    margin: 0 -20px;
-    font-size: 1rem;
+    margin: 0 -16px;
+    font-size: 0.82rem;
 }
 
-/* ---------- Footer Responsive ---------- */
-@media (max-width: 900px) {
-    .footer-grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
+/* Mobile */
 @media (max-width: 600px) {
-    .footer-grid {
-        grid-template-columns: 1fr;
-        gap: 28px;
-    }
-
-    .footer-bottom {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
-    }
-
     .footer-dev {
-        padding-top: 32px;
+        padding-top: 28px;
     }
 
     .footer-dev-label {
-        font-size: 1rem;
-        margin-bottom: 28px;
+        font-size: 0.82rem;
+        margin-bottom: 22px;
     }
 
     .footer-dev-links {
-        gap: 32px;
+        gap: 28px;
     }
 
     .footer-dev-links a {
-        font-size: 1.3rem;
+        font-size: 0.9rem;
     }
 }
 
