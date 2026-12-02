@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/mailer.php';
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -92,6 +93,36 @@ if ($isAdmin) {
         if ($id > 0 && in_array($status, $allowed, true)) {
             $stmt = $pdo->prepare("UPDATE $table SET status = :st WHERE id = :id");
             $stmt->execute([':st' => $status, ':id' => $id]);
+
+            // Send Registration Confirmed or Abstract Accepted email
+            if ($table === 'registrations' && $status === 'confirmed') {
+                $q = $pdo->prepare("SELECT full_name, email, reg_temp_id, fee_category, currency, fee_paid FROM registrations WHERE id = :id LIMIT 1");
+                $q->execute([':id' => $id]);
+                if ($row = $q->fetch()) {
+                    $sub = CONF_NAME . ': Registration Confirmed - ' . $row['reg_temp_id'];
+                    $msg = "Dear " . $row['full_name'] . ",\n\n"
+                         . "We are pleased to inform you that your registration for " . CONF_FULL_NAME . " (" . CONF_NAME . ") is now CONFIRMED.\n\n"
+                         . "Registration ID: " . $row['reg_temp_id'] . "\n"
+                         . "Category:        " . $row['fee_category'] . "\n"
+                         . "Fee Verified:    " . $row['currency'] . " " . $row['fee_paid'] . "\n\n"
+                         . "Conference Dates: " . CONF_DATES . "\nVenue: " . CONF_VENUE . "\n\n"
+                         . "Best regards,\n" . CONF_NAME . " Organizing Committee\n" . SITE_EMAIL . "\n";
+                    sendConferenceMail($row['email'], $sub, $msg);
+                }
+            } elseif ($table === 'abstracts' && $status === 'accepted') {
+                $q = $pdo->prepare("SELECT full_name, email, temp_id, abstract_title FROM abstracts WHERE id = :id LIMIT 1");
+                $q->execute([':id' => $id]);
+                if ($row = $q->fetch()) {
+                    $sub = CONF_NAME . ': Abstract Accepted - ' . $row['temp_id'];
+                    $msg = "Dear " . $row['full_name'] . ",\n\n"
+                         . "Congratulations! Your abstract for " . CONF_NAME . " has been ACCEPTED.\n\n"
+                         . "Abstract ID: " . $row['temp_id'] . "\n"
+                         . "Title:       " . $row['abstract_title'] . "\n\n"
+                         . "Please complete your conference registration at https://icnhaem2027.com/registration.html using your Abstract ID.\n\n"
+                         . "Best regards,\n" . CONF_NAME . " Organizing Committee\n" . SITE_EMAIL . "\n";
+                    sendConferenceMail($row['email'], $sub, $msg);
+                }
+            }
         }
         header('Location: admin.php?tab=' . $table);
         exit;
@@ -122,7 +153,7 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/css/style.css?v=3.1">
+    <link rel="stylesheet" href="../assets/css/style.css?v=3.5">
 </head>
 <body>
 <header class="site-header">
