@@ -1,42 +1,53 @@
 <?php
 /**
  * ICNHAEM-2027 Configuration
- * Fill in your Hostinger MySQL credentials & Admin password before deploying.
- * This file is blocked from direct web access by .htaccess.
+ * Put real credentials in api/config.local.php on Hostinger (never push config.local.php to GitHub).
  */
-// Load live Hostinger credentials if present (never stored on GitHub)
+
 if (file_exists(__DIR__ . '/config.local.php')) {
     require_once __DIR__ . '/config.local.php';
 }
 
-// --- Database (Update with your Hostinger MySQL details) ------------------
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'u123456789_icnhaem');     // Replace with your Hostinger DB name
-define('DB_USER', 'u123456789_admin');       // Replace with your Hostinger DB username
-define('DB_PASS', 'change-this-password');   // Replace with your Hostinger DB password
-define('DB_CHARSET', 'utf8mb4');
+// --- Database (Placeholders; override in config.local.php) ----------------
+if (!defined('DB_HOST'))    define('DB_HOST', 'localhost');
+if (!defined('DB_NAME'))    define('DB_NAME', 'YOUR_DB_NAME');
+if (!defined('DB_USER'))    define('DB_USER', 'YOUR_DB_USER');
+if (!defined('DB_PASS'))    define('DB_PASS', 'YOUR_DB_PASS');
+if (!defined('DB_CHARSET')) define('DB_CHARSET', 'utf8mb4');
 
-// --- Admin Panel Login (Change these before going live!) ------------------
-define('ADMIN_USER', 'admin');
-define('ADMIN_PASS', 'ICNHAEM@2027#Admin');  // Change to a strong private password
+// --- Admin Panel Login (Override in config.local.php) ---------------------
+if (!defined('ADMIN_USER')) define('ADMIN_USER', 'admin');
+if (!defined('ADMIN_PASS')) define('ADMIN_PASS', 'CHANGE_ME');
 
-// --- Mail -----------------------------------------------------------------
-define('SITE_EMAIL', 'info@icnhaem2027.com');
-define('NOTIFY_EMAILS', [
-    'info@icnhaem2027.com',
-    'abstracts@icnhaem2027.com',
-    'registration@icnhaem2027.com',
-]);
+// --- Hostinger SMTP Mail Settings (Override SMTP_PASS in config.local.php) -
+if (!defined('SMTP_HOST'))      define('SMTP_HOST', 'smtp.hostinger.com');
+if (!defined('SMTP_PORT'))      define('SMTP_PORT', 465);
+if (!defined('SMTP_USER'))      define('SMTP_USER', 'info@icnhaem2027.com');
+if (!defined('SMTP_PASS'))      define('SMTP_PASS', ''); // Set your Hostinger mailbox password in config.local.php
+if (!defined('SMTP_FROM_NAME')) define('SMTP_FROM_NAME', 'ICNHAEM-2027 BHU');
+
+// --- Google OAuth Client ID (Override in config.local.php) ----------------
+if (!defined('GOOGLE_CLIENT_ID')) define('GOOGLE_CLIENT_ID', '');
+
+// --- Mail Recipients ------------------------------------------------------
+if (!defined('SITE_EMAIL')) define('SITE_EMAIL', 'info@icnhaem2027.com');
+if (!defined('NOTIFY_EMAILS')) {
+    define('NOTIFY_EMAILS', [
+        'info@icnhaem2027.com',
+        'abstracts@icnhaem2027.com',
+        'registration@icnhaem2027.com',
+    ]);
+}
 
 // --- Upload directories ---------------------------------------------------
-define('ABSTRACT_UPLOAD_DIR', dirname(__DIR__) . '/uploads/abstract/');
-define('UPLOAD_DIR', dirname(__DIR__) . '/uploads/registration/');
+if (!defined('ABSTRACT_UPLOAD_DIR')) define('ABSTRACT_UPLOAD_DIR', dirname(__DIR__) . '/uploads/abstract/');
+if (!defined('UPLOAD_DIR'))          define('UPLOAD_DIR', dirname(__DIR__) . '/uploads/registration/');
 
 // --- Conference details ---------------------------------------------------
-define('CONF_NAME', 'ICNHAEM-2027');
-define('CONF_FULL_NAME', 'International Conference on Nanomaterials, Hydrogen and Advanced Energy Materials and Devices');
-define('CONF_DATES', '18–20 March 2027');
-define('CONF_VENUE', 'Banaras Hindu University, Varanasi, India');
+if (!defined('CONF_NAME'))      define('CONF_NAME', 'ICNHAEM-2027');
+if (!defined('CONF_FULL_NAME')) define('CONF_FULL_NAME', 'International Conference on Nanomaterials, Hydrogen and Advanced Energy Materials and Devices');
+if (!defined('CONF_DATES'))     define('CONF_DATES', '18–20 March 2027');
+if (!defined('CONF_VENUE'))     define('CONF_VENUE', 'Department of Physics, Banaras Hindu University, Varanasi, India');
 
 function getDB(): PDO
 {
