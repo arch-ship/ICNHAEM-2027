@@ -67,3 +67,15 @@ CREATE TABLE IF NOT EXISTS registrations (
     INDEX idx_registrations_email (email),
     INDEX idx_registrations_user (user_id)
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS support_tickets (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    ticket_id VARCHAR(50) NOT NULL UNIQUE,
+    full_name VARCHAR(255) NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    subject VARCHAR(255) NOT NULL,
+    message TEXT NOT NULL,
+    status ENUM('open','resolved') NOT NULL DEFAULT 'open',
+    INDEX idx_tickets_email (email)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
