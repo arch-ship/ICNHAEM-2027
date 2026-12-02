@@ -1746,3 +1746,61 @@ tbody tr:nth-child(even) { background: #FCFBF9; }
     font-size: 1.45rem;
     opacity: 0.75;
 }
+
+/* ---------- Leadership Cards (Matching Campus Gallery Style) ---------- */
+.leader-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    transition: transform .22s ease, box-shadow .22s ease;
+    display: flex;
+    flex-direction: column;
+}
+.leader-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow);
+}
+.leader-photo-box {
+    width: 100%;
+    height: 220px;
+    background: var(--maroon-soft);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--maroon);
+}
+.leader-photo-box.gold {
+    background: var(--gold-soft);
+    color: var(--warn);
+}
+.leader-photo-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 20%;
+    display: block;
+}
+.leader-photo-box .photo-fallback {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    height: 100%;
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: inherit;
+}
+.leader-photo-box .photo-fallback .material-symbols-rounded {
+    font-size: 2.6rem;
+    opacity: 0.65;
+}
+.leader-card-body {
+    padding: 16px 18px;
+}
