@@ -1937,3 +1937,104 @@ tbody tr:nth-child(even) { background: #FCFBF9; }
     .portal-feature-grid { grid-template-columns: 1fr; }
     .otp-row { flex-direction: column; }
 }
+
+/* ---------- Upgraded Four Pillars / Thematic Track Cards ---------- */
+.theme-card {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    padding: 28px;
+    border-top: 4px solid var(--maroon);
+    background: linear-gradient(180deg, #FFFFFF 0%, #FDFBF8 100%);
+    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+.theme-card:nth-child(even) {
+    border-top-color: var(--gold-light);
+}
+.theme-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 36px rgba(86, 10, 13, 0.1);
+}
+.theme-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.theme-card-head .card-icon {
+    margin-bottom: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+}
+.theme-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--maroon-soft);
+    color: var(--maroon);
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.theme-card:nth-child(even) .theme-pill {
+    background: var(--gold-soft);
+    color: var(--warn);
+}
+.theme-card .card-title {
+    font-size: 1.18rem;
+    line-height: 1.3;
+    margin-bottom: 14px;
+    color: var(--maroon-dark);
+}
+.theme-card ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+    flex: 1 1 auto;
+}
+.theme-card li {
+    position: relative;
+    padding-left: 18px;
+    margin-bottom: 0;
+    font-size: 0.93rem;
+    line-height: 1.55;
+    color: var(--ink-soft);
+}
+.theme-card li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 9px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--maroon);
+}
+.theme-card:nth-child(even) li::before {
+    background: var(--gold-light);
+}
+.theme-card-foot {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}
+.theme-card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-display);
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--maroon);
+}
+.theme-card-link:hover {
+    color: var(--maroon-dark);
+    gap: 9px;
+}
