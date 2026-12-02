@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/mailer.php';
 
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
@@ -260,7 +261,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                    'Reply-To: ' . SITE_EMAIL . "\r\n" .
                    "Content-Type: text/plain; charset=utf-8\r\n";
         foreach (NOTIFY_EMAILS as $notifyEmail) {
-            @mail($notifyEmail, $subject, $message, $headers);
+            sendConferenceMail($notifyEmail, $subject, $message, $email);
         }
 
         $confirmSubject = CONF_NAME . ": Registration Received - $regTempId";
@@ -271,7 +272,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $confirmMessage .= "Fee paid: $currency $feePaid\nTransaction ID: $transactionId\n\n";
         $confirmMessage .= "Conference: " . CONF_DATES . "\nVenue: " . CONF_VENUE . "\n\n";
         $confirmMessage .= "Best regards,\n" . CONF_NAME . " Organising Committee\n" . SITE_EMAIL . "\n";
-        @mail($email, $confirmSubject, $confirmMessage, $headers);
+        sendConferenceMail($email, $confirmSubject, $confirmMessage);
 
         $_SESSION['last_submit'] = $now;
         header('Content-Type: application/json');
