@@ -11,7 +11,7 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="assets/css/style.css?v=3.4">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.5">
 </head>
 <body>
 
@@ -106,9 +106,11 @@
             <div class="grid grid-2 mt-2">
                 <div class="form-card reveal">
                     <span class="eyebrow">Write to Us</span>
-                    <h2 class="panel-title">Send a Message</h2>
-                    <p style="font-size:.9rem; margin-bottom:20px;">This form opens your e-mail client with your enquiry pre-filled.</p>
-                    <form id="contactForm">
+                    <h2 class="panel-title">Raise a Support Ticket</h2>
+                    <p style="font-size:.9rem; margin-bottom:20px;">Submit your query below — you will receive a Ticket ID and confirmation e-mail immediately.</p>
+                    <form id="supportForm" novalidate>
+                        <input type="hidden" name="csrf_token" id="supportCsrf" value="">
+                        <div class="sr-only" aria-hidden="true"><label>Leave empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
                         <div class="form-grid">
                             <div class="field">
                                 <label for="c-name">Your name <span class="req">*</span></label>
@@ -134,9 +136,10 @@
                             </div>
                         </div>
                         <div class="form-footer">
-                            <button type="submit" class="btn btn-primary">Open E-mail App <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></button>
+                            <button type="submit" class="btn btn-primary">Raise Support Ticket <span class="material-symbols-rounded" aria-hidden="true">confirmation_number</span></button>
                         </div>
-                        <div class="alert alert-success mt-1" id="contactStatus" role="status"></div>
+                        <div class="alert alert-error mt-1" id="supportError" role="alert"></div>
+                        <div class="alert alert-success mt-1" id="supportSuccess" role="status"></div>
                     </form>
                 </div>
 
@@ -211,5 +214,47 @@
 </footer>
 
 <script src="assets/js/main.js?v=3.1" defer></script>
+<script>
+(function () {
+    'use strict';
+    var form = document.getElementById('supportForm');
+    if (!form) return;
+    var csrfInput = document.getElementById('supportCsrf');
+    var errBox = document.getElementById('supportError');
+    var okBox = document.getElementById('supportSuccess');
+
+    fetch('api/support.php?csrf=1', { credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (d && d.csrf_token) csrfInput.value = d.csrf_token; })
+        .catch(function () {});
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        errBox.classList.remove('show');
+        okBox.classList.remove('show');
+        if (!form.reportValidity()) return;
+        var btn = form.querySelector('[type="submit"]');
+        if (btn) btn.disabled = true;
+
+        fetch('api/support.php', { method: 'POST', body: new FormData(form), credentials: 'same-origin' })
+            .then(function (r) { return r.json().catch(function () { throw new Error('Support tickets require Hostinger PHP hosting.'); }); })
+            .then(function (d) {
+                if (d.success) {
+                    okBox.textContent = 'Support ticket raised! Your Ticket ID is ' + (d.ticket_id || '') + '. A confirmation e-mail has been sent to you.';
+                    okBox.classList.add('show');
+                    form.reset();
+                } else {
+                    errBox.textContent = d.error || 'Could not raise support ticket.';
+                    errBox.classList.add('show');
+                }
+            })
+            .catch(function (err) {
+                errBox.textContent = err.message;
+                errBox.classList.add('show');
+            })
+            .finally(function () { if (btn) btn.disabled = false; });
+    });
+})();
+</script>
 </body>
 </html>
