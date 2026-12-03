@@ -2038,3 +2038,146 @@ tbody tr:nth-child(even) { background: #FCFBF9; }
     color: var(--maroon-dark);
     gap: 9px;
 }
+
+/* ---------- V10: Visual Banner Pillars Cards ---------- */
+.theme-card.theme-visual-card {
+    padding: 0;
+    overflow: hidden;
+    border-top: none;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+}
+.theme-card-banner {
+    position: relative;
+    height: 155px;
+    width: 100%;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: linear-gradient(135deg, #4B080B 0%, #7A1216 60%, #9E1B20 100%);
+}
+.theme-visual-card:nth-child(even) .theme-card-banner {
+    background: linear-gradient(135deg, #3A1F04 0%, #7A4B08 55%, #B8860B 100%);
+}
+.theme-card-banner img.theme-banner-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.42;
+    transition: transform 0.35s ease;
+}
+.theme-visual-card:hover .theme-card-banner img.theme-banner-img {
+    transform: scale(1.05);
+}
+.theme-banner-svg {
+    position: absolute;
+    right: -12px;
+    top: -12px;
+    width: 180px;
+    height: 180px;
+    opacity: 0.16;
+    pointer-events: none;
+    color: #FFFFFF;
+}
+.theme-banner-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 12px;
+}
+.theme-banner-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    backdrop-filter: blur(6px);
+    color: #FFFFFF;
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.theme-banner-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--maroon);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+    flex-shrink: 0;
+}
+.theme-visual-card:nth-child(even) .theme-banner-icon {
+    color: var(--gold);
+}
+.theme-card-body {
+    padding: 24px 26px 26px;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+}
+
+/* ---------- V10: External Password Action Buttons (Outside Input Box) ---------- */
+.pw-field-row {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+}
+.pw-field-row input[type="text"],
+.pw-field-row input[type="password"] {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.pw-ext-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+.pw-ext-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink-soft);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.pw-ext-btn:hover {
+    background: var(--maroon-soft);
+    color: var(--maroon);
+    border-color: var(--maroon);
+}
+.pw-ext-btn.pw-clear {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border-color: #FECACA;
+}
+.pw-ext-btn.pw-clear:hover {
+    background: #FEE2E2;
+    color: #991B1B;
+}
+.pw-ext-btn.hidden {
+    display: none;
+}
