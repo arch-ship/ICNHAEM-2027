@@ -11,7 +11,7 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="assets/css/style.css?v=3.6">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.7">
 </head>
 <body>
 
@@ -143,11 +143,11 @@
                             </div>
                             <div class="field">
                                 <label for="login_password_display">Password <span class="req">*</span></label>
-                                <div class="password-wrap">
+                                <div class="pw-field-row">
                                     <input id="login_password_display" type="text" required placeholder="Enter your password" autocomplete="off" spellcheck="false">
                                     <input id="login_password" name="password" type="hidden" value="">
-                                    <div class="pw-actions">
-                                        <button type="button" class="pw-icon-btn" id="toggleLoginPw" title="Show/hide password" aria-label="Show or hide password">
+                                    <div class="pw-ext-actions">
+                                        <button type="button" class="pw-ext-btn" id="toggleLoginPw" title="Show/hide password" aria-label="Show or hide password">
                                             <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
                                         </button>
                                     </div>
@@ -191,22 +191,32 @@
                             </div>
                             <div class="field">
                                 <label for="reg_password_display">Password <span class="req">*</span></label>
-                                <div class="password-wrap">
+                                <div class="pw-field-row">
                                     <input id="reg_password_display" type="text" required minlength="6" placeholder="Enter password or click dice icon" autocomplete="off" spellcheck="false">
                                     <input id="reg_password" name="password" type="hidden" value="">
-                                    <div class="pw-actions">
-                                        <button type="button" class="pw-icon-btn" id="genPwBtn" title="Generate random password" aria-label="Generate random password">
+                                    <div class="pw-ext-actions">
+                                        <button type="button" class="pw-ext-btn" id="toggleRegPw" title="Show/hide password" aria-label="Show or hide password">
+                                            <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
+                                        </button>
+                                        <button type="button" class="pw-ext-btn" id="genPwBtn" title="Generate random password" aria-label="Generate random password">
                                             <span class="material-symbols-rounded" aria-hidden="true">casino</span>
                                         </button>
-                                        <button type="button" class="pw-icon-btn pw-clear hidden" id="clearPwBtn" title="Clear password" aria-label="Clear generated password">
+                                        <button type="button" class="pw-ext-btn pw-clear hidden" id="clearPwBtn" title="Clear password" aria-label="Clear generated password">
                                             <span class="material-symbols-rounded" aria-hidden="true">close</span>
-                                        </button>
-                                        <button type="button" class="pw-icon-btn" id="toggleRegPw" title="Show/hide password" aria-label="Show or hide password">
-                                            <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
                                         </button>
                                     </div>
                                 </div>
                                 <span class="field-hint" id="pwHint">Minimum 6 characters. Click the dice icon to auto-generate a strong password.</span>
+                            </div>
+                            <div class="field">
+                                <label for="reg_captcha">Security Captcha <span class="req">*</span></label>
+                                <div class="captcha-row">
+                                    <span class="captcha-badge" id="regCaptchaQuestion">Loading...</span>
+                                    <button type="button" class="pw-icon-btn" id="refreshRegCaptchaBtn" title="Refresh captcha" aria-label="Refresh captcha">
+                                        <span class="material-symbols-rounded" aria-hidden="true">refresh</span>
+                                    </button>
+                                    <input id="reg_captcha" name="captcha" type="text" inputmode="numeric" required placeholder="Enter answer" autocomplete="off">
+                                </div>
                             </div>
                         </div>
                         <div class="form-footer">
@@ -327,7 +337,10 @@
     var registerForm = document.getElementById('registerForm');
 
     var captchaQuestion = document.getElementById('captchaQuestion');
+    var regCaptchaQuestion = document.getElementById('regCaptchaQuestion');
     var refreshCaptchaBtn = document.getElementById('refreshCaptchaBtn');
+    var refreshRegCaptchaBtn = document.getElementById('refreshRegCaptchaBtn');
+    function setCaptchaText(q) { if (captchaQuestion) captchaQuestion.textContent = q; if (regCaptchaQuestion) regCaptchaQuestion.textContent = q; }
     var sendOtpBtn = document.getElementById('sendOtpBtn');
 
     var regPwHidden = document.getElementById('reg_password');
@@ -393,10 +406,11 @@
     function loadCaptcha() {
         fetch('api/auth.php?action=captcha', { credentials: 'same-origin' })
             .then(function (r) { return r.json(); })
-            .then(function (d) { if (d && d.captcha_question) captchaQuestion.textContent = d.captcha_question; })
-            .catch(function () { captchaQuestion.textContent = '3 + 4 = ?'; });
+            .then(function (d) { if (d && d.captcha_question) setCaptchaText(d.captcha_question); })
+            .catch(function () { setCaptchaText('3 + 4 = ?'); });
     }
     refreshCaptchaBtn.addEventListener('click', loadCaptcha);
+    if (refreshRegCaptchaBtn) refreshRegCaptchaBtn.addEventListener('click', loadCaptcha);
 
     /* Tabs */
     tabLogin.addEventListener('click', function () {
@@ -517,7 +531,7 @@
         fetch('api/auth.php', { method: 'POST', body: new FormData(form), credentials: 'same-origin' })
             .then(function (r) { return r.json().catch(function () { throw new Error('Portal login requires Hostinger PHP/MySQL hosting.'); }); })
             .then(function (data) {
-                if (data.captcha_question) captchaQuestion.textContent = data.captcha_question;
+                if (data.captcha_question) setCaptchaText(data.captcha_question);
                 if (data.success && data.user) {
                     loadDashboard(data.user);
                 } else {
@@ -548,11 +562,11 @@
         .then(function (r) { return r.json(); })
         .then(function (data) {
             if (data.csrf_token) setCsrf(data.csrf_token);
-            if (data.captcha_question) captchaQuestion.textContent = data.captcha_question;
+            if (data.captcha_question) setCaptchaText(data.captcha_question);
             if (data.logged_in && data.user) loadDashboard(data.user);
         })
         .catch(function () {
-            captchaQuestion.textContent = '3 + 4 = ?';
+            setCaptchaText('3 + 4 = ?');
         });
 })();
 </script>
