@@ -6,7 +6,7 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 header('Content-Type: application/json');
-header('Cache-Controal: no-store');
+header('Cache-Control: no-store');
 
 if (session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params([
@@ -207,12 +207,19 @@ if ($method === 'POST') {
         }
     }
 
-    /* --- Standard Account Creation (with Email OTP verification) --- */
+    /* --- Standard Account Creation (with Captcha + Email OTP verification) --- */
     if ($action === 'register') {
-        $name  = trim($_POST['full_name'] ?? '');
-        $email = strtolower(trim($_POST['email'] ?? ''));
-        $pass  = (string)($_POST['password'] ?? '');
-        $otp   = trim((string)($_POST['otp'] ?? ''));
+        $name    = trim($_POST['full_name'] ?? '');
+        $email   = strtolower(trim($_POST['email'] ?? ''));
+        $pass    = (string)($_POST['password'] ?? '');
+        $otp     = trim((string)($_POST['otp'] ?? ''));
+        $captcha = trim((string)($_POST['captcha'] ?? ''));
+
+        $expected = (string)($_SESSION['captcha_answer'] ?? '');
+        $nextQ    = generateCaptcha();
+        if ($expected === '' || !hash_equals($expected, $captcha)) {
+            out(['success' => false, 'error' => 'Incorrect captcha answer. Please try again.', 'captcha_question' => $nextQ], 400);
+        }
 
         if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             out(['success' => false, 'error' => 'Please provide a valid full name and e-mail address.'], 400);
