@@ -11,7 +11,7 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="assets/css/style.css?v=3.7">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.8">
 </head>
 <body>
 
@@ -162,6 +162,7 @@
                                     </button>
                                     <input id="login_captcha" name="captcha" type="text" inputmode="numeric" required placeholder="Enter answer" autocomplete="off">
                                 </div>
+                                <span class="field-hint">Captcha expires every 3 minutes.</span>
                             </div>
                         </div>
                         <div class="form-footer">
@@ -206,7 +207,14 @@
                                         </button>
                                     </div>
                                 </div>
-                                <span class="field-hint" id="pwHint">Minimum 6 characters. Click the dice icon to auto-generate a strong password.</span>
+                                <span class="field-hint" id="pwHint">Mandatory: 8+ chars with uppercase, lowercase, number &amp; special character.</span>
+                                <div class="pw-criteria" id="pwCriteria" aria-live="polite">
+                                    <div class="pw-crit-item" id="critLen"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> 8+ characters</div>
+                                    <div class="pw-crit-item" id="critUpper"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Uppercase (A–Z)</div>
+                                    <div class="pw-crit-item" id="critLower"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Lowercase (a–z)</div>
+                                    <div class="pw-crit-item" id="critNum"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Number (0–9)</div>
+                                    <div class="pw-crit-item" id="critSym"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Special (@#$%!)</div>
+                                </div>
                             </div>
                             <div class="field">
                                 <label for="reg_captcha">Security Captcha <span class="req">*</span></label>
@@ -217,6 +225,7 @@
                                     </button>
                                     <input id="reg_captcha" name="captcha" type="text" inputmode="numeric" required placeholder="Enter answer" autocomplete="off">
                                 </div>
+                                <span class="field-hint">Captcha expires every 3 minutes.</span>
                             </div>
                         </div>
                         <div class="form-footer">
@@ -330,7 +339,6 @@
     var dashView = document.getElementById('dashboardView');
     var authError = document.getElementById('authError');
     var authSuccess = document.getElementById('authSuccess');
-    var authTabs = document.getElementById('authTabs');
     var tabLogin = document.getElementById('tabLogin');
     var tabRegister = document.getElementById('tabRegister');
     var loginForm = document.getElementById('loginForm');
@@ -340,8 +348,14 @@
     var regCaptchaQuestion = document.getElementById('regCaptchaQuestion');
     var refreshCaptchaBtn = document.getElementById('refreshCaptchaBtn');
     var refreshRegCaptchaBtn = document.getElementById('refreshRegCaptchaBtn');
-    function setCaptchaText(q) { if (captchaQuestion) captchaQuestion.textContent = q; if (regCaptchaQuestion) regCaptchaQuestion.textContent = q; }
     var sendOtpBtn = document.getElementById('sendOtpBtn');
+
+    var loginEmail = document.getElementById('login_email');
+    var loginCaptcha = document.getElementById('login_captcha');
+    var regName = document.getElementById('reg_name');
+    var regEmail = document.getElementById('reg_email');
+    var regOtp = document.getElementById('reg_otp');
+    var regCaptcha = document.getElementById('reg_captcha');
 
     var regPwHidden = document.getElementById('reg_password');
     var regPwDisp   = document.getElementById('reg_password_display');
@@ -354,13 +368,43 @@
     var toggleLoginPw = document.getElementById('toggleLoginPw');
     var pwHint = document.getElementById('pwHint');
 
-    /* Asterisk (*) password masker */
-    function bindAsteriskMask(disp, hidden, eyeBtn, onEmpty) {
+    var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    function setValidState(el, ok) {
+        if (!el) return;
+        el.classList.toggle('is-valid', Boolean(ok));
+    }
+
+    function checkStrongPassword(val) {
+        var cLen   = val.length >= 8;
+        var cUpper = /[A-Z]/.test(val);
+        var cLower = /[a-z]/.test(val);
+        var cNum   = /[0-9]/.test(val);
+        var cSym   = /[^A-Za-z0-9]/.test(val);
+        var map = { critLen: cLen, critUpper: cUpper, critLower: cLower, critNum: cNum, critSym: cSym };
+        Object.keys(map).forEach(function (id) {
+            var node = document.getElementById(id);
+            if (node) node.classList.toggle('met', map[id]);
+        });
+        return cLen && cUpper && cLower && cNum && cSym;
+    }
+
+    /* Live green border validation for standard fields */
+    loginEmail.addEventListener('input', function () { setValidState(loginEmail, emailRe.test(loginEmail.value.trim())); });
+    loginCaptcha.addEventListener('input', function () { setValidState(loginCaptcha, /^\d+$/.test(loginCaptcha.value.trim())); });
+    regName.addEventListener('input', function () { setValidState(regName, regName.value.trim().length >= 2); });
+    regEmail.addEventListener('input', function () { setValidState(regEmail, emailRe.test(regEmail.value.trim())); });
+    regOtp.addEventListener('input', function () { setValidState(regOtp, /^\d{6}$/.test(regOtp.value.trim())); });
+    regCaptcha.addEventListener('input', function () { setValidState(regCaptcha, /^\d+$/.test(regCaptcha.value.trim())); });
+
+    /* Asterisk (*) password masker + live validation callback */
+    function bindAsteriskMask(disp, hidden, eyeBtn, onChange) {
         if (!disp || !hidden) return { set: function () {} };
         var masked = true;
         function render() {
             disp.value = masked ? '*'.repeat(hidden.value.length) : hidden.value;
             if (eyeBtn) eyeBtn.querySelector('span').textContent = masked ? 'visibility' : 'visibility_off';
+            if (onChange) onChange(hidden.value);
         }
         disp.addEventListener('beforeinput', function (e) {
             if (!masked) return;
@@ -377,10 +421,12 @@
                 next = val.slice(0, s) + val.slice(end);
             } else { return; }
             hidden.value = next; render(); disp.setSelectionRange(pos, pos);
-            if (!next && onEmpty) onEmpty();
         });
         disp.addEventListener('input', function () {
-            if (!masked) { hidden.value = disp.value; if (!hidden.value && onEmpty) onEmpty(); }
+            if (!masked) {
+                hidden.value = disp.value;
+                if (onChange) onChange(hidden.value);
+            }
         });
         if (eyeBtn) eyeBtn.addEventListener('click', function () { masked = !masked; render(); });
         return {
@@ -392,8 +438,14 @@
         };
     }
 
-    bindAsteriskMask(loginPwDisp, loginPwHidden, toggleLoginPw);
-    var regMask = bindAsteriskMask(regPwDisp, regPwHidden, toggleRegPw, function () { clearPwBtn.classList.add('hidden'); });
+    bindAsteriskMask(loginPwDisp, loginPwHidden, toggleLoginPw, function (val) {
+        setValidState(loginPwDisp, val.length >= 6);
+    });
+
+    var regMask = bindAsteriskMask(regPwDisp, regPwHidden, toggleRegPw, function (val) {
+        if (!val) clearPwBtn.classList.add('hidden');
+        setValidState(regPwDisp, checkStrongPassword(val));
+    });
 
     function setCsrf(token) {
         document.querySelectorAll('.csrf-field').forEach(function (el) { el.value = token || ''; });
@@ -402,15 +454,34 @@
     function showSuccess(msg) { authError.classList.remove('show'); authSuccess.textContent = msg; authSuccess.classList.add('show'); }
     function hideAlerts() { authError.classList.remove('show'); authSuccess.classList.remove('show'); }
 
-    /* Captcha Refresh */
-    function loadCaptcha() {
-        fetch('api/auth.php?action=captcha', { credentials: 'same-origin' })
-            .then(function (r) { return r.json(); })
-            .then(function (d) { if (d && d.captcha_question) setCaptchaText(d.captcha_question); })
-            .catch(function () { setCaptchaText('3 + 4 = ?'); });
+    /* Separate Expiring Captchas (auto-refresh every 3 minutes) */
+    var captchaTimers = { login: null, register: null };
+    function scheduleCaptchaRefresh(form, seconds) {
+        if (captchaTimers[form]) clearTimeout(captchaTimers[form]);
+        captchaTimers[form] = setTimeout(function () {
+            loadCaptcha(form);
+        }, (seconds || 180) * 1000);
     }
-    refreshCaptchaBtn.addEventListener('click', loadCaptcha);
-    if (refreshRegCaptchaBtn) refreshRegCaptchaBtn.addEventListener('click', loadCaptcha);
+
+    function loadCaptcha(form) {
+        var target = (form === 'register') ? regCaptchaQuestion : captchaQuestion;
+        var input  = (form === 'register') ? regCaptcha : loginCaptcha;
+        fetch('api/auth.php?action=captcha&form=' + encodeURIComponent(form), { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d && d.captcha_question && target) {
+                    target.textContent = d.captcha_question;
+                    if (input) { input.value = ''; setValidState(input, false); }
+                    scheduleCaptchaRefresh(form, d.expires_in || 180);
+                }
+            })
+            .catch(function () {
+                if (target) target.textContent = (form === 'register') ? '5 + 6 = ?' : '3 + 4 = ?';
+            });
+    }
+
+    refreshCaptchaBtn.addEventListener('click', function () { loadCaptcha('login'); });
+    if (refreshRegCaptchaBtn) refreshRegCaptchaBtn.addEventListener('click', function () { loadCaptcha('register'); });
 
     /* Tabs */
     tabLogin.addEventListener('click', function () {
@@ -427,8 +498,8 @@
     /* Email OTP Sender */
     sendOtpBtn.addEventListener('click', function () {
         hideAlerts();
-        var emailVal = (document.getElementById('reg_email').value || '').trim();
-        if (!emailVal) { showError('Please enter your e-mail address first.'); return; }
+        var emailVal = (regEmail.value || '').trim();
+        if (!emailRe.test(emailVal)) { showError('Please enter a valid e-mail address first.'); return; }
         sendOtpBtn.disabled = true;
         sendOtpBtn.textContent = 'Sending...';
         var fd = new FormData();
@@ -438,7 +509,7 @@
         fetch('api/auth.php', { method: 'POST', body: fd, credentials: 'same-origin' })
             .then(function (r) { return r.json().catch(function () { throw new Error('OTP requires Hostinger PHP/SMTP hosting.'); }); })
             .then(function (d) {
-                if (d.success) showSuccess(d.message || 'OTP sent to your e-mail.');
+                if (d.success) showSuccess(d.message || 'Verification code sent to your e-mail.');
                 else showError(d.error || 'Could not send OTP.');
             })
             .catch(function (err) { showError(err.message); })
@@ -457,15 +528,14 @@
     genPwBtn.addEventListener('click', function () {
         regMask.set(generateStrongPassword(12), true);
         clearPwBtn.classList.remove('hidden');
-        pwHint.textContent = 'Random password generated. Copy & save it, or click the cross icon to enter your own.';
+        pwHint.textContent = 'Strong random password generated. Copy & save it, or click the cross icon to enter your own.';
     });
     clearPwBtn.addEventListener('click', function () {
         regMask.set('', false);
         clearPwBtn.classList.add('hidden');
-        pwHint.textContent = 'Minimum 6 characters. Click the dice icon to auto-generate a strong password.';
+        pwHint.textContent = 'Mandatory: 8+ chars with uppercase, lowercase, number & special character.';
         regPwDisp.focus();
     });
-
 
     function statusBadge(type, status) {
         var s = (status || 'pending').toLowerCase();
@@ -526,12 +596,26 @@
     function submitAuth(form) {
         hideAlerts();
         if (!form.reportValidity()) return;
+        if (form === registerForm && !checkStrongPassword(regPwHidden.value)) {
+            showError('Please enter a strong password that fulfills all 5 mandatory criteria.');
+            regPwDisp.focus();
+            return;
+        }
         var btn = form.querySelector('[type="submit"]');
         if (btn) btn.disabled = true;
         fetch('api/auth.php', { method: 'POST', body: new FormData(form), credentials: 'same-origin' })
             .then(function (r) { return r.json().catch(function () { throw new Error('Portal login requires Hostinger PHP/MySQL hosting.'); }); })
             .then(function (data) {
-                if (data.captcha_question) setCaptchaText(data.captcha_question);
+                if (data.login_captcha_question) {
+                    captchaQuestion.textContent = data.login_captcha_question;
+                    loginCaptcha.value = ''; setValidState(loginCaptcha, false);
+                    scheduleCaptchaRefresh('login', 180);
+                }
+                if (data.register_captcha_question) {
+                    regCaptchaQuestion.textContent = data.register_captcha_question;
+                    regCaptcha.value = ''; setValidState(regCaptcha, false);
+                    scheduleCaptchaRefresh('register', 180);
+                }
                 if (data.success && data.user) {
                     loadDashboard(data.user);
                 } else {
@@ -550,23 +634,36 @@
         fd.append('action', 'logout');
         fd.append('csrf_token', document.querySelector('.csrf-field').value);
         fetch('api/auth.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(function (r) { return r.json().catch(function () { return {}; }); })
+            .then(function (d) {
+                if (d.login_captcha_question) captchaQuestion.textContent = d.login_captcha_question;
+                if (d.register_captcha_question) regCaptchaQuestion.textContent = d.register_captcha_question;
+            })
             .finally(function () {
                 dashView.style.display = 'none';
                 authView.style.display = 'grid';
-                loadCaptcha();
             });
     });
 
-    /* Initial session + captcha check */
+    /* Initial session + separate expiring captchas */
     fetch('api/auth.php?action=me', { credentials: 'same-origin' })
         .then(function (r) { return r.json(); })
         .then(function (data) {
             if (data.csrf_token) setCsrf(data.csrf_token);
-            if (data.captcha_question) setCaptchaText(data.captcha_question);
+            var ttl = data.captcha_expires_in || 180;
+            if (data.login_captcha_question) {
+                captchaQuestion.textContent = data.login_captcha_question;
+                scheduleCaptchaRefresh('login', ttl);
+            }
+            if (data.register_captcha_question) {
+                regCaptchaQuestion.textContent = data.register_captcha_question;
+                scheduleCaptchaRefresh('register', ttl);
+            }
             if (data.logged_in && data.user) loadDashboard(data.user);
         })
         .catch(function () {
-            setCaptchaText('3 + 4 = ?');
+            captchaQuestion.textContent = '3 + 4 = ?';
+            regCaptchaQuestion.textContent = '5 + 6 = ?';
         });
 })();
 </script>
