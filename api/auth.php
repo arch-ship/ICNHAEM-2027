@@ -23,6 +23,8 @@ if (empty($_SESSION['csrf_token'])) {
 }
 $csrfToken = $_SESSION['csrf_token'];
 
+const CAPTCHA_TTL_SECONDS = 180; // Captcha expires in 3 minutes
+
 function out(array $data, int $code = 200): void
 {
     http_response_code($code);
@@ -30,12 +32,73 @@ function out(array $data, int $code = 200): void
     exit;
 }
 
-function generateCaptcha(): string
+/**
+ * Generates an expiring math captcha for a specific form ('login' or 'register'),
+ * guaranteeing it is always different from the other form's active captcha.
+ */
+function generateCaptcha(string $form): string
 {
-    $a = random_int(2, 9);
-    $b = random_int(1, 9);
-    $_SESSION['captcha_answer'] = (string)($a + $b);
-    return "$a + $b = ?";
+    $key      = ($form === 'register') ? 'captcha_register' : 'captcha_login';
+    $otherKey = ($form === 'register') ? 'captcha_login'    : 'captcha_register';
+    $otherQ   = $_SESSION[$otherKey]['question'] ?? '';
+    $otherAns = $_SESSION[$otherKey]['answer'] ?? '';
+
+    $question = '';
+    $answer   = '';
+    for ($i = 0; $i < 12; $i++) {
+        $a = random_int(2, 9);
+        $b = random_int(1, 9);
+        $q = "$a + $b = ?";
+        $ans = (string)($a + $b);
+        if ($q !== $otherQ && $ans !== $otherAns) {
+            $question = $q;
+            $answer   = $ans;
+            break;
+        }
+    }
+    if ($question === '') {
+        $a = random_int(10, 15);
+        $b = random_int(2, 9);
+        $question = "$a + $b = ?";
+        $answer   = (string)($a + $b);
+    }
+
+    $_SESSION[$key] = [
+        'question' => $question,
+        'answer'   => $answer,
+        'expires'  => time() + CAPTCHA_TTL_SECONDS,
+    ];
+    return $question;
+}
+
+/**
+ * Validates captcha for the given form; returns [bool $ok, string $errorMsg, string $nextQuestion].
+ */
+function verifyCaptcha(string $form, string $submitted): array
+{
+    $key   = ($form === 'register') ? 'captcha_register' : 'captcha_login';
+    $saved = $_SESSION[$key] ?? null;
+    $nextQ = generateCaptcha($form);
+
+    if (!$saved || empty($saved['answer']) || empty($saved['expires'])) {
+        return [false, 'Captcha session missing. Please solve the new captcha.', $nextQ];
+    }
+    if (time() > (int)$saved['expires']) {
+        return [false, 'Captcha expired (valid for 3 minutes). Please solve the new captcha.', $nextQ];
+    }
+    if (!hash_equals((string)$saved['answer'], trim($submitted))) {
+        return [false, 'Incorrect captcha answer. Please try again.', $nextQ];
+    }
+    return [true, '', $nextQ];
+}
+
+function isStrongPassword(string $pass): bool
+{
+    return strlen($pass) >= 8
+        && preg_match('/[A-Z]/', $pass)
+        && preg_match('/[a-z]/', $pass)
+        && preg_match('/[0-9]/', $pass)
+        && preg_match('/[^A-Za-z0-9]/', $pass);
 }
 
 function autoLinkSubmissions(PDO $pdo, int $userId, string $email): void
@@ -49,17 +112,24 @@ function autoLinkSubmissions(PDO $pdo, int $userId, string $email): void
 
 function sendAccountCreatedMail(string $name, string $email): void
 {
-    $safeName = preg_replace('/[\r\n]+/', ' ', $name);
-    $subject  = CONF_NAME . ': Account Successfully Created';
-    $body     = "Dear $safeName,\n\n"
-              . "Your Participant Portal account for " . CONF_FULL_NAME . " (" . CONF_NAME . ") has been successfully created.\n\n"
-              . "Registered E-mail: $email\n"
-              . "Portal Link: https://icnhaem2027.com/portal.html\n\n"
-              . "Any abstracts or registrations submitted with this e-mail address are automatically linked to your dashboard.\n\n"
-              . "Conference Dates: " . CONF_DATES . "\n"
-              . "Venue: " . CONF_VENUE . "\n\n"
-              . "Best regards,\n" . CONF_NAME . " Organizing Committee\n" . SITE_EMAIL . "\n";
-    sendConferenceMail($email, $subject, $body);
+    $safeName = htmlspecialchars(preg_replace('/[\r\n]+/', ' ', $name), ENT_QUOTES, 'UTF-8');
+    $safeMail = htmlspecialchars($email, ENT_QUOTES, 'UTF-8');
+    $subject  = '[' . CONF_NAME . '] Your Participant Portal account is ready';
+
+    $inner = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Hello <strong>' . $safeName . '</strong>,</p>'
+           . '<p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#24292f;">Your Participant Portal account for <strong>' . htmlspecialchars(CONF_FULL_NAME, ENT_QUOTES, 'UTF-8') . ' (' . CONF_NAME . ')</strong> has been created.</p>'
+           . '<div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:14px 16px;margin:18px 0;font-size:13px;line-height:1.6;color:#24292f;">'
+           . '<strong>Registered E-mail:</strong> ' . $safeMail . '<br>'
+           . '<strong>Conference Dates:</strong> ' . htmlspecialchars(CONF_DATES, ENT_QUOTES, 'UTF-8') . '<br>'
+           . '<strong>Venue:</strong> ' . htmlspecialchars(CONF_VENUE, ENT_QUOTES, 'UTF-8')
+           . '</div>'
+           . '<p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#24292f;">Any abstracts or registrations submitted with this e-mail address are automatically linked to your dashboard.</p>'
+           . '<div style="text-align:center;margin:22px 0 8px;">'
+           . '<a href="https://icnhaem2027.com/portal.html" style="display:inline-block;background:#7A1216;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:10px 22px;border-radius:6px;">Open Participant Portal</a>'
+           . '</div>';
+
+    $html = buildModernEmailHtml('Account Successfully Created', $inner);
+    sendConferenceMail($email, $subject, $html, '', true);
 }
 
 $method = $_SERVER['REQUEST_METHOD'];
@@ -69,30 +139,32 @@ if ($method === 'GET') {
     $action = $_GET['action'] ?? 'me';
 
     if ($action === 'captcha') {
-        out(['captcha_question' => generateCaptcha()]);
+        $form = ($_GET['form'] ?? 'login') === 'register' ? 'register' : 'login';
+        out([
+            'form'             => $form,
+            'captcha_question' => generateCaptcha($form),
+            'expires_in'       => CAPTCHA_TTL_SECONDS,
+        ]);
     }
 
     if ($action === 'me') {
-        $question = generateCaptcha();
+        $loginQ = generateCaptcha('login');
+        $regQ   = generateCaptcha('register');
+        $payload = [
+            'logged_in'                 => !empty($_SESSION['user_id']),
+            'csrf_token'                => $csrfToken,
+            'login_captcha_question'    => $loginQ,
+            'register_captcha_question' => $regQ,
+            'captcha_expires_in'        => CAPTCHA_TTL_SECONDS,
+        ];
         if (!empty($_SESSION['user_id'])) {
-            out([
-                'logged_in'        => true,
-                'csrf_token'       => $csrfToken,
-                'captcha_question' => $question,
-                'google_client_id' => defined('GOOGLE_CLIENT_ID') ? GOOGLE_CLIENT_ID : '',
-                'user'             => [
-                    'id'        => (int)$_SESSION['user_id'],
-                    'full_name' => $_SESSION['user_name'] ?? '',
-                    'email'     => $_SESSION['user_email'] ?? '',
-                ],
-            ]);
+            $payload['user'] = [
+                'id'        => (int)$_SESSION['user_id'],
+                'full_name' => $_SESSION['user_name'] ?? '',
+                'email'     => $_SESSION['user_email'] ?? '',
+            ];
         }
-        out([
-            'logged_in'        => false,
-            'csrf_token'       => $csrfToken,
-            'captcha_question' => $question,
-            'google_client_id' => defined('GOOGLE_CLIENT_ID') ? GOOGLE_CLIENT_ID : '',
-        ]);
+        out($payload);
     }
 
     if ($action === 'submissions') {
@@ -136,11 +208,15 @@ if ($method === 'POST') {
     $action = $_POST['action'] ?? '';
 
     if ($action === 'logout') {
-        unset($_SESSION['user_id'], $_SESSION['user_name'], $_SESSION['user_email'], $_SESSION['google_pending']);
-        out(['success' => true]);
+        unset($_SESSION['user_id'], $_SESSION['user_name'], $_SESSION['user_email']);
+        out([
+            'success'                   => true,
+            'login_captcha_question'    => generateCaptcha('login'),
+            'register_captcha_question' => generateCaptcha('register'),
+        ]);
     }
 
-    /* --- Send Email OTP --- */
+    /* --- Send Email OTP (GitHub-style modern HTML email) --- */
     if ($action === 'send_otp') {
         $email = strtolower(trim($_POST['email'] ?? ''));
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -158,31 +234,35 @@ if ($method === 'POST') {
         ];
         $_SESSION['otp_last_sent'] = $now;
 
-        $subject = CONF_NAME . " Verification OTP: $otp";
-        $body    = "Hello,\n\nYour 6-digit verification OTP for " . CONF_NAME . " Participant Portal is:\n\n"
-                 . "    $otp\n\n"
-                 . "This OTP is valid for 10 minutes. Do not share it with anyone.\n\n"
-                 . "Best regards,\n" . CONF_NAME . " Organizing Committee\n" . SITE_EMAIL . "\n";
-        $sent = sendConferenceMail($email, $subject, $body);
+        $subject = '[' . CONF_NAME . '] Please verify your email address';
+        $inner   = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">To complete your <strong>' . CONF_NAME . '</strong> Participant Portal sign-up, enter the verification code below:</p>'
+                 . '<div style="margin:22px 0;padding:18px 16px;background-color:#f6f8fa;border:1px solid #d0d7de;border-radius:8px;text-align:center;">'
+                 . '<div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#656d76;margin-bottom:8px;">Verification Code</div>'
+                 . '<div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:32px;font-weight:800;letter-spacing:8px;color:#1f2328;">' . $otp . '</div>'
+                 . '</div>'
+                 . '<p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#57606a;">This code expires in <strong>10 minutes</strong> and can only be used once.</p>'
+                 . '<p style="margin:0;font-size:13px;line-height:1.6;color:#57606a;">If you did not request this code, you can safely ignore this email. Never share this code with anyone.</p>';
+
+        $html = buildModernEmailHtml('Verify your email address', $inner);
+        $sent = sendConferenceMail($email, $subject, $html, '', true);
         if (!$sent) {
             out(['success' => false, 'error' => 'Could not send OTP email. Check Hostinger SMTP settings in config.local.php.'], 500);
         }
-        out(['success' => true, 'message' => 'A 6-digit OTP has been sent to ' . $email . '.']);
+        out(['success' => true, 'message' => 'A 6-digit verification code has been sent to ' . $email . '.']);
     }
 
-    /* --- Login with Captcha --- */
+    /* --- Login with Expiring Login Captcha --- */
     if ($action === 'login') {
         $email   = strtolower(trim($_POST['email'] ?? ''));
         $pass    = (string)($_POST['password'] ?? '');
         $captcha = trim((string)($_POST['captcha'] ?? ''));
 
-        $expected = (string)($_SESSION['captcha_answer'] ?? '');
-        $nextQ    = generateCaptcha();
-        if ($expected === '' || !hash_equals($expected, $captcha)) {
-            out(['success' => false, 'error' => 'Incorrect captcha answer. Please try again.', 'captcha_question' => $nextQ], 400);
+        [$ok, $capErr, $nextQ] = verifyCaptcha('login', $captcha);
+        if (!$ok) {
+            out(['success' => false, 'error' => $capErr, 'login_captcha_question' => $nextQ], 400);
         }
         if ($email === '' || $pass === '') {
-            out(['success' => false, 'error' => 'E-mail and password are required.', 'captcha_question' => $nextQ], 400);
+            out(['success' => false, 'error' => 'E-mail and password are required.', 'login_captcha_question' => $nextQ], 400);
         }
         try {
             $pdo  = getDB();
@@ -190,7 +270,7 @@ if ($method === 'POST') {
             $stmt->execute([':em' => $email]);
             $user = $stmt->fetch();
             if (!$user || !password_verify($pass, $user['password_hash'])) {
-                out(['success' => false, 'error' => 'Invalid e-mail or password.', 'captcha_question' => $nextQ], 401);
+                out(['success' => false, 'error' => 'Invalid e-mail or password.', 'login_captcha_question' => $nextQ], 401);
             }
             session_regenerate_id(true);
             $_SESSION['user_id']    = (int)$user['id'];
@@ -207,7 +287,7 @@ if ($method === 'POST') {
         }
     }
 
-    /* --- Standard Account Creation (with Captcha + Email OTP verification) --- */
+    /* --- Account Creation (Expiring Register Captcha + Strong Password + Email OTP) --- */
     if ($action === 'register') {
         $name    = trim($_POST['full_name'] ?? '');
         $email   = strtolower(trim($_POST['email'] ?? ''));
@@ -215,23 +295,21 @@ if ($method === 'POST') {
         $otp     = trim((string)($_POST['otp'] ?? ''));
         $captcha = trim((string)($_POST['captcha'] ?? ''));
 
-        $expected = (string)($_SESSION['captcha_answer'] ?? '');
-        $nextQ    = generateCaptcha();
-        if ($expected === '' || !hash_equals($expected, $captcha)) {
-            out(['success' => false, 'error' => 'Incorrect captcha answer. Please try again.', 'captcha_question' => $nextQ], 400);
+        [$ok, $capErr, $nextQ] = verifyCaptcha('register', $captcha);
+        if (!$ok) {
+            out(['success' => false, 'error' => $capErr, 'register_captcha_question' => $nextQ], 400);
         }
-
         if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            out(['success' => false, 'error' => 'Please provide a valid full name and e-mail address.'], 400);
+            out(['success' => false, 'error' => 'Please provide a valid full name and e-mail address.', 'register_captcha_question' => $nextQ], 400);
         }
-        if (strlen($pass) < 6) {
-            out(['success' => false, 'error' => 'Password must be at least 6 characters.'], 400);
+        if (!isStrongPassword($pass)) {
+            out(['success' => false, 'error' => 'Password must be at least 8 characters and include uppercase, lowercase, a number, and a special character.', 'register_captcha_question' => $nextQ], 400);
         }
 
         // Verify Email OTP
         $saved = $_SESSION['reg_otp'] ?? null;
         if (!$saved || $saved['email'] !== $email || time() > $saved['expires'] || !hash_equals($saved['code'], $otp)) {
-            out(['success' => false, 'error' => 'Invalid or expired e-mail OTP. Please click "Send OTP" and enter the 6-digit code.'], 400);
+            out(['success' => false, 'error' => 'Invalid or expired e-mail OTP. Please click "Send OTP" and enter the 6-digit code.', 'register_captcha_question' => $nextQ], 400);
         }
 
         try {
@@ -239,7 +317,7 @@ if ($method === 'POST') {
             $check = $pdo->prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(:em) LIMIT 1");
             $check->execute([':em' => $email]);
             if ($check->fetch()) {
-                out(['success' => false, 'error' => 'An account with this e-mail already exists. Please sign in.'], 409);
+                out(['success' => false, 'error' => 'An account with this e-mail already exists. Please sign in.', 'register_captcha_question' => $nextQ], 409);
             }
             $hash = password_hash($pass, PASSWORD_DEFAULT);
             $ins  = $pdo->prepare("INSERT INTO users (full_name, email, password_hash) VALUES (:n, :e, :p)");
@@ -261,111 +339,6 @@ if ($method === 'POST') {
         } catch (Throwable $ex) {
             error_log('ICNHAEM register error: ' . $ex->getMessage());
             out(['success' => false, 'error' => 'Server error while creating account.'], 500);
-        }
-    }
-
-    /* --- Step 1: Continue with Google (Verify ID Token) --- */
-    if ($action === 'google_verify') {
-        $credential = trim((string)($_POST['credential'] ?? ''));
-        if ($credential === '') {
-            out(['success' => false, 'error' => 'Missing Google credential.'], 400);
-        }
-        $clientId = defined('GOOGLE_CLIENT_ID') ? GOOGLE_CLIENT_ID : '';
-        if ($clientId === '') {
-            out(['success' => false, 'error' => 'Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID in api/config.local.php.'], 500);
-        }
-
-        $resp = @file_get_contents('https://oauth2.googleapis.com/tokeninfo?id_token=' . urlencode($credential));
-        $info = $resp ? json_decode($resp, true) : null;
-        if (
-            !$info ||
-            empty($info['email']) ||
-            ($info['email_verified'] ?? '') !== 'true' ||
-            ($info['aud'] ?? '') !== $clientId
-        ) {
-            out(['success' => false, 'error' => 'Could not verify your Google account. Please try again.'], 401);
-        }
-
-        $gEmail = strtolower(trim($info['email']));
-        $gName  = trim($info['name'] ?? explode('@', $gEmail)[0]);
-
-        try {
-            $pdo  = getDB();
-            $stmt = $pdo->prepare("SELECT id, full_name, email FROM users WHERE LOWER(email) = LOWER(:em) LIMIT 1");
-            $stmt->execute([':em' => $gEmail]);
-            $existing = $stmt->fetch();
-
-            if ($existing) {
-                session_regenerate_id(true);
-                $_SESSION['user_id']    = (int)$existing['id'];
-                $_SESSION['user_name']  = $existing['full_name'];
-                $_SESSION['user_email'] = $existing['email'];
-                autoLinkSubmissions($pdo, (int)$existing['id'], $existing['email']);
-                out([
-                    'success'        => true,
-                    'needs_password' => false,
-                    'user'           => ['id' => (int)$existing['id'], 'full_name' => $existing['full_name'], 'email' => $existing['email']],
-                ]);
-            }
-
-            // New Google user -> return to portal to set password + confirm password
-            $_SESSION['google_pending'] = [
-                'email'   => $gEmail,
-                'name'    => $gName,
-                'expires' => time() + 900,
-            ];
-            out([
-                'success'        => true,
-                'needs_password' => true,
-                'email'          => $gEmail,
-                'full_name'      => $gName,
-            ]);
-        } catch (Throwable $ex) {
-            error_log('ICNHAEM google_verify error: ' . $ex->getMessage());
-            out(['success' => false, 'error' => 'Server error during Google sign in.'], 500);
-        }
-    }
-
-    /* --- Step 2: Complete Google Sign-Up by Setting Password --- */
-    if ($action === 'google_complete') {
-        $pending = $_SESSION['google_pending'] ?? null;
-        if (!$pending || time() > $pending['expires']) {
-            out(['success' => false, 'error' => 'Google session expired. Please click Continue with Google again.'], 400);
-        }
-        $pass    = (string)($_POST['password'] ?? '');
-        $confirm = (string)($_POST['confirm_password'] ?? '');
-        if (strlen($pass) < 6) {
-            out(['success' => false, 'error' => 'Password must be at least 6 characters.'], 400);
-        }
-        if (!hash_equals($pass, $confirm)) {
-            out(['success' => false, 'error' => 'Passwords do not match. Please re-enter carefully.'], 400);
-        }
-
-        try {
-            $pdo   = getDB();
-            $email = $pending['email'];
-            $name  = $pending['name'];
-            $hash  = password_hash($pass, PASSWORD_DEFAULT);
-
-            $ins = $pdo->prepare("INSERT INTO users (full_name, email, password_hash) VALUES (:n, :e, :p)");
-            $ins->execute([':n' => $name, ':e' => $email, ':p' => $hash]);
-            $uid = (int)$pdo->lastInsertId();
-
-            unset($_SESSION['google_pending']);
-            session_regenerate_id(true);
-            $_SESSION['user_id']    = $uid;
-            $_SESSION['user_name']  = $name;
-            $_SESSION['user_email'] = $email;
-            autoLinkSubmissions($pdo, $uid, $email);
-            sendAccountCreatedMail($name, $email);
-
-            out([
-                'success' => true,
-                'user'    => ['id' => $uid, 'full_name' => $name, 'email' => $email],
-            ]);
-        } catch (Throwable $ex) {
-            error_log('ICNHAEM google_complete error: ' . $ex->getMessage());
-            out(['success' => false, 'error' => 'Could not complete account setup.'], 500);
         }
     }
 
