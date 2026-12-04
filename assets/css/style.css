@@ -1556,7 +1556,7 @@ tbody tr:nth-child(even) { background: #FCFBF9; }
 
 /* ---------- Rotating News Ticker Bar ---------- */
 .news-ticker {
-    --ticker-speed: 28s; /* Lower = faster (e.g. 18s), Higher = slower (e.g. 45s) */
+    --ticker-speed: 50s; /* Lower = faster (e.g. 18s), Higher = slower (e.g. 45s) */
     display: flex;
     align-items: center;
     background: #3A0709;
@@ -2180,4 +2180,44 @@ tbody tr:nth-child(even) { background: #FCFBF9; }
 }
 .pw-ext-btn.hidden {
     display: none;
+}
+
+/* ---------- V11: Live Valid Green Border & Password Criteria ---------- */
+.field input.is-valid,
+.field select.is-valid,
+.field textarea.is-valid {
+    border-color: #16A34A !important;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14) !important;
+}
+.pw-criteria {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 12px;
+    margin-top: 6px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    font-size: 0.78rem;
+    color: var(--muted);
+}
+.pw-crit-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: color 0.15s ease;
+}
+.pw-crit-item .material-symbols-rounded {
+    font-size: 1rem;
+    color: var(--line-strong);
+}
+.pw-crit-item.met {
+    color: #166534;
+    font-weight: 600;
+}
+.pw-crit-item.met .material-symbols-rounded {
+    color: #16A34A;
+}
+@media (max-width: 540px) {
+    .pw-criteria { grid-template-columns: 1fr; }
 }
