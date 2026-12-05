@@ -1,29 +1,10 @@
 <?php
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/mailer.php';
 
-header('X-Content-Type-Options: nosniff');
-header('X-Frame-Options: DENY');
-header('Referrer-Policy: strict-origin-when-cross-origin');
-header('Content-Type: application/json');
-header('Cache-Control: no-store');
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_set_cookie_params([
-        'lifetime' => 0,
-        'path'     => '/',
-        'httponly' => true,
-        'samesite' => 'Lax', // Lax ensures Android Chrome/Gmail link handoffs keep sessions intact
-        'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
-    ]);
-    session_start();
-}
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-$csrfToken = $_SESSION['csrf_token'];
-
-const CAPTCHA_TTL_SECONDS = 180; // Captcha expires in 3 minutes
+sendSecurityHeaders(true);
+$csrfToken = startSecureSession('Lax', 3600); // 60-min idle timeout for participants
 
 function out(array $data, int $code = 200): void
 {
@@ -32,9 +13,6 @@ function out(array $data, int $code = 200): void
     exit;
 }
 
-/**
- * Ensures the password_resets table exists even if schema.sql was not re-imported.
- */
 function ensurePasswordResetsTable(PDO $pdo): void
 {
     $pdo->exec("CREATE TABLE IF NOT EXISTS password_resets (
@@ -44,79 +22,27 @@ function ensurePasswordResetsTable(PDO $pdo): void
         email VARCHAR(255) NOT NULL,
         type ENUM('reset_link','login_otp') NOT NULL,
         token_hash CHAR(64) NOT NULL,
+        attempts INT NOT NULL DEFAULT 0,
         expires_at DATETIME NOT NULL,
         used_at DATETIME DEFAULT NULL,
         INDEX idx_resets_email_type (email, type),
         INDEX idx_resets_token (token_hash)
     ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+
+    // Safely add attempts column if an older version of password_resets already exists
+    try {
+        $pdo->exec("ALTER TABLE password_resets ADD COLUMN attempts INT NOT NULL DEFAULT 0 AFTER token_hash");
+    } catch (Throwable $e) {
+        // Column already exists
+    }
 }
 
 function getPortalBaseUrl(): string
 {
-    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $scheme = isHttpsRequest() ? 'https' : 'http';
     $host   = $_SERVER['HTTP_HOST'] ?? 'icnhaem2027.com';
     $host   = preg_replace('/[^A-Za-z0-9.\-:]/', '', $host) ?: 'icnhaem2027.com';
     return $scheme . '://' . $host . '/portal.html';
-}
-
-/**
- * Generates an expiring math captcha for a specific form ('login' or 'register'),
- * guaranteeing it is always different from the other form's active captcha.
- */
-function generateCaptcha(string $form): string
-{
-    $key      = ($form === 'register') ? 'captcha_register' : 'captcha_login';
-    $otherKey = ($form === 'register') ? 'captcha_login'    : 'captcha_register';
-    $otherQ   = $_SESSION[$otherKey]['question'] ?? '';
-    $otherAns = $_SESSION[$otherKey]['answer'] ?? '';
-
-    $question = '';
-    $answer   = '';
-    for ($i = 0; $i < 12; $i++) {
-        $a = random_int(2, 9);
-        $b = random_int(1, 9);
-        $q = "$a + $b = ?";
-        $ans = (string)($a + $b);
-        if ($q !== $otherQ && $ans !== $otherAns) {
-            $question = $q;
-            $answer   = $ans;
-            break;
-        }
-    }
-    if ($question === '') {
-        $a = random_int(10, 15);
-        $b = random_int(2, 9);
-        $question = "$a + $b = ?";
-        $answer   = (string)($a + $b);
-    }
-
-    $_SESSION[$key] = [
-        'question' => $question,
-        'answer'   => $answer,
-        'expires'  => time() + CAPTCHA_TTL_SECONDS,
-    ];
-    return $question;
-}
-
-/**
- * Validates captcha for the given form; returns [bool $ok, string $errorMsg, string $nextQuestion].
- */
-function verifyCaptcha(string $form, string $submitted): array
-{
-    $key   = ($form === 'register') ? 'captcha_register' : 'captcha_login';
-    $saved = $_SESSION[$key] ?? null;
-    $nextQ = generateCaptcha($form);
-
-    if (!$saved || empty($saved['answer']) || empty($saved['expires'])) {
-        return [false, 'Captcha session missing. Please solve the new captcha.', $nextQ];
-    }
-    if (time() > (int)$saved['expires']) {
-        return [false, 'Captcha expired (valid for 3 minutes). Please solve the new captcha.', $nextQ];
-    }
-    if (!hash_equals((string)$saved['answer'], trim($submitted))) {
-        return [false, 'Incorrect captcha answer. Please try again.', $nextQ];
-    }
-    return [true, '', $nextQ];
 }
 
 function isStrongPassword(string $pass): bool
@@ -176,29 +102,17 @@ function sendPasswordUpdatedMail(string $name, string $email): void
 }
 
 $method = $_SERVER['REQUEST_METHOD'];
+$ip     = getClientIp();
 
 /* ---------- GET endpoints ---------- */
 if ($method === 'GET') {
     $action = $_GET['action'] ?? 'me';
 
-    if ($action === 'captcha') {
-        $form = ($_GET['form'] ?? 'login') === 'register' ? 'register' : 'login';
-        out([
-            'form'             => $form,
-            'captcha_question' => generateCaptcha($form),
-            'expires_in'       => CAPTCHA_TTL_SECONDS,
-        ]);
-    }
-
     if ($action === 'me') {
-        $loginQ = generateCaptcha('login');
-        $regQ   = generateCaptcha('register');
         $payload = [
-            'logged_in'                 => !empty($_SESSION['user_id']),
-            'csrf_token'                => $csrfToken,
-            'login_captcha_question'    => $loginQ,
-            'register_captcha_question' => $regQ,
-            'captcha_expires_in'        => CAPTCHA_TTL_SECONDS,
+            'logged_in'          => !empty($_SESSION['user_id']),
+            'csrf_token'         => $csrfToken,
+            'captcha_expires_in' => CAPTCHA_TTL_SECONDS,
         ];
         if (!empty($_SESSION['user_id'])) {
             $payload['user'] = [
@@ -248,18 +162,15 @@ if ($method === 'GET') {
 if ($method === 'POST') {
     $postedToken = $_POST['csrf_token'] ?? '';
     if (!is_string($postedToken) || !hash_equals($_SESSION['csrf_token'] ?? '', $postedToken)) {
-        out(['success' => false, 'error' => 'Invalid or expired session. Please refresh and try again.'], 403);
+        out(['success' => false, 'error' => 'Invalid or expired session. Please refresh the page and try again.'], 403);
     }
 
     $action = $_POST['action'] ?? '';
 
     if ($action === 'logout') {
         unset($_SESSION['user_id'], $_SESSION['user_name'], $_SESSION['user_email'], $_SESSION['prompt_pw_update']);
-        out([
-            'success'                   => true,
-            'login_captcha_question'    => generateCaptcha('login'),
-            'register_captcha_question' => generateCaptcha('register'),
-        ]);
+        session_regenerate_id(true);
+        out(['success' => true, 'refresh_captcha' => true]);
     }
 
     if ($action === 'dismiss_pw_prompt') {
@@ -267,21 +178,36 @@ if ($method === 'POST') {
         out(['success' => true]);
     }
 
-    /* --- Send Registration Email OTP --- */
+    /* --- Send Registration Email OTP (DB Rate-Limited by IP + Email) --- */
     if ($action === 'send_otp') {
         $email = strtolower(trim($_POST['email'] ?? ''));
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             out(['success' => false, 'error' => 'Enter a valid e-mail address first.'], 400);
         }
+        try {
+            $pdo = getDB();
+            [$okIp, $waitIp] = rateLimitHit($pdo, 'mail_otp_ip', $ip, 5, 900, 900);
+            if (!$okIp) {
+                out(['success' => false, 'error' => 'Too many OTP requests from your network. Please wait ' . formatRetryWait($waitIp) . '.'], 429);
+            }
+            [$okEm, $waitEm] = rateLimitHit($pdo, 'mail_otp_em', $email, 3, 900, 900);
+            if (!$okEm) {
+                out(['success' => false, 'error' => 'Too many OTP requests for this e-mail. Please wait ' . formatRetryWait($waitEm) . '.'], 429);
+            }
+        } catch (Throwable $ex) {
+            error_log('ICNHAEM send_otp rl error: ' . $ex->getMessage());
+        }
+
         $now = time();
         if (!empty($_SESSION['otp_last_sent']) && ($now - $_SESSION['otp_last_sent']) < 30) {
             out(['success' => false, 'error' => 'Please wait 30 seconds before requesting another OTP.'], 429);
         }
         $otp = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         $_SESSION['reg_otp'] = [
-            'email'   => $email,
-            'code'    => $otp,
-            'expires' => $now + 600,
+            'email'    => $email,
+            'code'     => $otp,
+            'attempts' => 0,
+            'expires'  => $now + 600,
         ];
         $_SESSION['otp_last_sent'] = $now;
 
@@ -302,63 +228,60 @@ if ($method === 'POST') {
         out(['success' => true, 'message' => 'A 6-digit verification code has been sent to ' . $email . '.']);
     }
 
-    /* --- Forgot Password Option 1: Send Password Reset Link --- */
+    /* --- Forgot Password Option 1: Send Reset Link (DB Rate-Limited + Non-Enumerating) --- */
     if ($action === 'forgot_send_link') {
         $email = strtolower(trim($_POST['email'] ?? ''));
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             out(['success' => false, 'error' => 'Please enter a valid e-mail address.'], 400);
         }
-        $now = time();
-        if (!empty($_SESSION['forgot_last_sent']) && ($now - $_SESSION['forgot_last_sent']) < 30) {
-            out(['success' => false, 'error' => 'Please wait 30 seconds before requesting another recovery email.'], 429);
-        }
         try {
             $pdo = getDB();
             ensurePasswordResetsTable($pdo);
 
+            [$okIp, $waitIp] = rateLimitHit($pdo, 'forgot_ip', $ip, 5, 900, 900);
+            if (!$okIp) {
+                out(['success' => false, 'error' => 'Too many recovery requests from your network. Please wait ' . formatRetryWait($waitIp) . '.'], 429);
+            }
+            [$okEm, $waitEm] = rateLimitHit($pdo, 'forgot_em', $email, 3, 900, 900);
+            if (!$okEm) {
+                out(['success' => false, 'error' => 'Too many recovery requests for this e-mail. Please wait ' . formatRetryWait($waitEm) . '.'], 429);
+            }
+
+            $genericMsg = 'If an account exists for ' . $email . ', a password reset link has been sent. Please check your inbox (and spam folder).';
             $stmt = $pdo->prepare("SELECT id, full_name, email FROM users WHERE LOWER(email) = LOWER(:em) LIMIT 1");
             $stmt->execute([':em' => $email]);
             $user = $stmt->fetch();
             if (!$user) {
-                out(['success' => false, 'error' => 'No account found with this e-mail address.'], 404);
+                out(['success' => true, 'message' => $genericMsg]);
             }
 
-            // Invalidate previous active reset links for this user
             $inv = $pdo->prepare("UPDATE password_resets SET used_at = NOW() WHERE user_id = :uid AND type = 'reset_link' AND used_at IS NULL");
             $inv->execute([':uid' => (int)$user['id']]);
 
             $rawToken  = bin2hex(random_bytes(32));
             $tokenHash = hash('sha256', $rawToken);
-            $ins = $pdo->prepare("INSERT INTO password_resets (user_id, email, type, token_hash, expires_at)
-                                  VALUES (:uid, :em, 'reset_link', :th, DATE_ADD(NOW(), INTERVAL 15 MINUTE))");
-            $ins->execute([
-                ':uid' => (int)$user['id'],
-                ':em'  => $user['email'],
-                ':th'  => $tokenHash,
-            ]);
+            $ins = $pdo->prepare("INSERT INTO password_resets (user_id, email, type, token_hash, attempts, expires_at)
+                                  VALUES (:uid, :em, 'reset_link', :th, 0, DATE_ADD(NOW(), INTERVAL 15 MINUTE))");
+            $ins->execute([':uid' => (int)$user['id'], ':em' => $user['email'], ':th' => $tokenHash]);
 
-            $resetUrl  = getPortalBaseUrl() . '?reset_token=' . urlencode($rawToken) . '&email=' . urlencode($user['email']);
-            $safeName  = htmlspecialchars(preg_replace('/[\r\n]+/', ' ', $user['full_name']), ENT_QUOTES, 'UTF-8');
-            $safeUrl   = htmlspecialchars($resetUrl, ENT_QUOTES, 'UTF-8');
-            $subject   = '[' . CONF_NAME . '] Reset your portal password';
-            $inner     = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Hello <strong>' . $safeName . '</strong>,</p>'
-                       . '<p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#24292f;">We received a request to reset your <strong>' . CONF_NAME . '</strong> Participant Portal password. Tap the button below to choose a new password:</p>'
-                       . '<div style="text-align:center;margin:24px 0;">'
-                       . '<a href="' . $safeUrl . '" style="display:inline-block;background:#7A1216;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;padding:12px 26px;border-radius:6px;">Reset Password</a>'
-                       . '</div>'
-                       . '<p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#57606a;">This link expires in <strong>15 minutes</strong> and can only be used once.</p>'
-                       . '<div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:12px 14px;margin:14px 0 0;font-size:12px;color:#57606a;word-break:break-all;">'
-                       . 'If the button does not work, copy and paste this link into your browser:<br>'
-                       . '<a href="' . $safeUrl . '" style="color:#7A1216;">' . $safeUrl . '</a>'
-                       . '</div>';
+            $resetUrl = getPortalBaseUrl() . '?reset_token=' . urlencode($rawToken) . '&email=' . urlencode($user['email']);
+            $safeName = htmlspecialchars(preg_replace('/[\r\n]+/', ' ', $user['full_name']), ENT_QUOTES, 'UTF-8');
+            $safeUrl  = htmlspecialchars($resetUrl, ENT_QUOTES, 'UTF-8');
+            $subject  = '[' . CONF_NAME . '] Reset your portal password';
+            $inner    = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Hello <strong>' . $safeName . '</strong>,</p>'
+                      . '<p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#24292f;">We received a request to reset your <strong>' . CONF_NAME . '</strong> Participant Portal password. Tap the button below to choose a new password:</p>'
+                      . '<div style="text-align:center;margin:24px 0;">'
+                      . '<a href="' . $safeUrl . '" style="display:inline-block;background:#7A1216;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;padding:12px 26px;border-radius:6px;">Reset Password</a>'
+                      . '</div>'
+                      . '<p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#57606a;">This link expires in <strong>15 minutes</strong> and can only be used once.</p>'
+                      . '<div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:12px 14px;margin:14px 0 0;font-size:12px;color:#57606a;word-break:break-all;">'
+                      . 'If the button does not work, copy and paste this link into your browser:<br>'
+                      . '<a href="' . $safeUrl . '" style="color:#7A1216;">' . $safeUrl . '</a>'
+                      . '</div>';
 
             $html = buildModernEmailHtml('Reset your password', $inner);
-            $sent = sendConferenceMail($user['email'], $subject, $html, '', true);
-            if (!$sent) {
-                out(['success' => false, 'error' => 'Could not send reset email. Check Hostinger SMTP settings in config.local.php.'], 500);
-            }
-            $_SESSION['forgot_last_sent'] = $now;
-            out(['success' => true, 'message' => 'A password reset link has been sent to ' . $user['email'] . '. Check your inbox (and spam folder).']);
+            sendConferenceMail($user['email'], $subject, $html, '', true);
+            out(['success' => true, 'message' => $genericMsg]);
         } catch (Throwable $ex) {
             error_log('ICNHAEM forgot_send_link error: ' . $ex->getMessage());
             out(['success' => false, 'error' => 'Server error while sending reset link.'], 500);
@@ -386,6 +309,11 @@ if ($method === 'POST') {
             $pdo = getDB();
             ensurePasswordResetsTable($pdo);
 
+            [$okIp, $waitIp] = rateLimitHit($pdo, 'reset_verify_ip', $ip, 10, 900, 900);
+            if (!$okIp) {
+                out(['success' => false, 'error' => 'Too many reset attempts. Please wait ' . formatRetryWait($waitIp) . '.'], 429);
+            }
+
             $tokenHash = hash('sha256', $token);
             $q = $pdo->prepare("SELECT id, user_id, email FROM password_resets
                                 WHERE LOWER(email) = LOWER(:em) AND type = 'reset_link'
@@ -411,12 +339,13 @@ if ($method === 'POST') {
             $mark = $pdo->prepare("UPDATE password_resets SET used_at = NOW() WHERE user_id = :uid AND type = 'reset_link' AND used_at IS NULL");
             $mark->execute([':uid' => (int)$user['id']]);
 
+            rateLimitClear($pdo, 'login_ip_em', $ip . '|' . $user['email']);
             sendPasswordUpdatedMail($user['full_name'], $user['email']);
 
             out([
-                'success'                => true,
-                'message'                => 'Password updated successfully! You can now sign in with your new password.',
-                'login_captcha_question' => generateCaptcha('login'),
+                'success'         => true,
+                'refresh_captcha' => true,
+                'message'         => 'Password updated successfully! You can now sign in with your new password.',
             ]);
         } catch (Throwable $ex) {
             error_log('ICNHAEM reset_password_with_token error: ' . $ex->getMessage());
@@ -424,40 +353,41 @@ if ($method === 'POST') {
         }
     }
 
-    /* --- Forgot Password Option 2: Send 6-Digit Sign-In Code --- */
+    /* --- Forgot Password Option 2: Send 6-Digit Sign-In Code (DB Rate-Limited + Non-Enumerating) --- */
     if ($action === 'forgot_send_code') {
         $email = strtolower(trim($_POST['email'] ?? ''));
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             out(['success' => false, 'error' => 'Please enter a valid e-mail address.'], 400);
         }
-        $now = time();
-        if (!empty($_SESSION['forgot_last_sent']) && ($now - $_SESSION['forgot_last_sent']) < 30) {
-            out(['success' => false, 'error' => 'Please wait 30 seconds before requesting another code.'], 429);
-        }
         try {
             $pdo = getDB();
             ensurePasswordResetsTable($pdo);
 
+            [$okIp, $waitIp] = rateLimitHit($pdo, 'forgot_ip', $ip, 5, 900, 900);
+            if (!$okIp) {
+                out(['success' => false, 'error' => 'Too many code requests from your network. Please wait ' . formatRetryWait($waitIp) . '.'], 429);
+            }
+            [$okEm, $waitEm] = rateLimitHit($pdo, 'forgot_em', $email, 3, 900, 900);
+            if (!$okEm) {
+                out(['success' => false, 'error' => 'Too many code requests for this e-mail. Please wait ' . formatRetryWait($waitEm) . '.'], 429);
+            }
+
+            $genericMsg = 'If an account exists for ' . $email . ', a 6-digit sign-in code has been sent.';
             $stmt = $pdo->prepare("SELECT id, full_name, email FROM users WHERE LOWER(email) = LOWER(:em) LIMIT 1");
             $stmt->execute([':em' => $email]);
             $user = $stmt->fetch();
             if (!$user) {
-                out(['success' => false, 'error' => 'No account found with this e-mail address.'], 404);
+                out(['success' => true, 'message' => $genericMsg]);
             }
 
-            // Invalidate previous active sign-in codes
             $inv = $pdo->prepare("UPDATE password_resets SET used_at = NOW() WHERE user_id = :uid AND type = 'login_otp' AND used_at IS NULL");
             $inv->execute([':uid' => (int)$user['id']]);
 
             $otp       = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
             $tokenHash = hash('sha256', $otp);
-            $ins = $pdo->prepare("INSERT INTO password_resets (user_id, email, type, token_hash, expires_at)
-                                  VALUES (:uid, :em, 'login_otp', :th, DATE_ADD(NOW(), INTERVAL 10 MINUTE))");
-            $ins->execute([
-                ':uid' => (int)$user['id'],
-                ':em'  => $user['email'],
-                ':th'  => $tokenHash,
-            ]);
+            $ins = $pdo->prepare("INSERT INTO password_resets (user_id, email, type, token_hash, attempts, expires_at)
+                                  VALUES (:uid, :em, 'login_otp', :th, 0, DATE_ADD(NOW(), INTERVAL 10 MINUTE))");
+            $ins->execute([':uid' => (int)$user['id'], ':em' => $user['email'], ':th' => $tokenHash]);
 
             $safeName = htmlspecialchars(preg_replace('/[\r\n]+/', ' ', $user['full_name']), ENT_QUOTES, 'UTF-8');
             $subject  = '[' . CONF_NAME . '] Your one-time sign-in code';
@@ -467,23 +397,19 @@ if ($method === 'POST') {
                       . '<div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#656d76;margin-bottom:8px;">One-Time Sign-In Code</div>'
                       . '<div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:32px;font-weight:800;letter-spacing:8px;color:#1f2328;">' . $otp . '</div>'
                       . '</div>'
-                      . '<p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#57606a;">This code expires in <strong>10 minutes</strong> and can only be used once.</p>'
+                      . '<p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#57606a;">This code expires in <strong>10 minutes</strong> and is locked after 5 failed attempts.</p>'
                       . '<p style="margin:0;font-size:13px;line-height:1.6;color:#57606a;">If you did not request this code, you can safely ignore this email.</p>';
 
             $html = buildModernEmailHtml('Your Sign-In Code', $inner);
-            $sent = sendConferenceMail($user['email'], $subject, $html, '', true);
-            if (!$sent) {
-                out(['success' => false, 'error' => 'Could not send sign-in code. Check Hostinger SMTP settings in config.local.php.'], 500);
-            }
-            $_SESSION['forgot_last_sent'] = $now;
-            out(['success' => true, 'message' => 'A 6-digit sign-in code has been sent to ' . $user['email'] . '.']);
+            sendConferenceMail($user['email'], $subject, $html, '', true);
+            out(['success' => true, 'message' => $genericMsg]);
         } catch (Throwable $ex) {
             error_log('ICNHAEM forgot_send_code error: ' . $ex->getMessage());
             out(['success' => false, 'error' => 'Server error while sending sign-in code.'], 500);
         }
     }
 
-    /* --- Forgot Password Option 2 (Step 2): Sign In Using 6-Digit Code --- */
+    /* --- Forgot Password Option 2 (Step 2): Sign In Using 6-Digit Code (Strict 5-Attempt Cap!) --- */
     if ($action === 'login_with_code') {
         $email = strtolower(trim($_POST['email'] ?? ''));
         $code  = trim((string)($_POST['code'] ?? ''));
@@ -499,15 +425,35 @@ if ($method === 'POST') {
             $pdo = getDB();
             ensurePasswordResetsTable($pdo);
 
-            $tokenHash = hash('sha256', $code);
-            $q = $pdo->prepare("SELECT id, user_id FROM password_resets
+            [$okIp, $waitIp] = rateLimitHit($pdo, 'code_verify_ip', $ip, 10, 900, 900);
+            if (!$okIp) {
+                out(['success' => false, 'error' => 'Too many code verification attempts. Please wait ' . formatRetryWait($waitIp) . '.'], 429);
+            }
+
+            // Fetch latest active code for this email to enforce per-code attempt limit
+            $q = $pdo->prepare("SELECT id, user_id, token_hash, attempts FROM password_resets
                                 WHERE LOWER(email) = LOWER(:em) AND type = 'login_otp'
-                                  AND token_hash = :th AND used_at IS NULL AND expires_at >= NOW()
+                                  AND used_at IS NULL AND expires_at >= NOW()
                                 ORDER BY id DESC LIMIT 1");
-            $q->execute([':em' => $email, ':th' => $tokenHash]);
+            $q->execute([':em' => $email]);
             $row = $q->fetch();
             if (!$row) {
                 out(['success' => false, 'error' => 'Invalid or expired sign-in code. Please request a new code.'], 401);
+            }
+
+            $tokenHash = hash('sha256', $code);
+            if (!hash_equals((string)$row['token_hash'], $tokenHash)) {
+                $newAttempts = (int)$row['attempts'] + 1;
+                if ($newAttempts >= 5) {
+                    $pdo->prepare("UPDATE password_resets SET attempts = :a, used_at = NOW() WHERE id = :id")
+                        ->execute([':a' => $newAttempts, ':id' => (int)$row['id']]);
+                    out(['success' => false, 'error' => 'Too many wrong code attempts. This code has been invalidated — please request a new one.'], 401);
+                } else {
+                    $pdo->prepare("UPDATE password_resets SET attempts = :a WHERE id = :id")
+                        ->execute([':a' => $newAttempts, ':id' => (int)$row['id']]);
+                    $left = 5 - $newAttempts;
+                    out(['success' => false, 'error' => "Incorrect sign-in code. $left attempt(s) remaining before this code expires."], 401);
+                }
             }
 
             $uStmt = $pdo->prepare("SELECT id, full_name, email FROM users WHERE id = :uid LIMIT 1");
@@ -520,6 +466,7 @@ if ($method === 'POST') {
             $mark = $pdo->prepare("UPDATE password_resets SET used_at = NOW() WHERE user_id = :uid AND type = 'login_otp' AND used_at IS NULL");
             $mark->execute([':uid' => (int)$user['id']]);
 
+            rateLimitClear($pdo, 'login_ip_em', $ip . '|' . $user['email']);
             session_regenerate_id(true);
             $_SESSION['user_id']          = (int)$user['id'];
             $_SESSION['user_name']        = $user['full_name'];
@@ -570,18 +517,34 @@ if ($method === 'POST') {
         }
     }
 
-    /* --- Login with Expiring Login Captcha --- */
+    /* --- Login (Image Captcha + DB Brute-Force Protection) --- */
     if ($action === 'login') {
         $email   = strtolower(trim($_POST['email'] ?? ''));
         $pass    = (string)($_POST['password'] ?? '');
         $captcha = trim((string)($_POST['captcha'] ?? ''));
 
-        [$ok, $capErr, $nextQ] = verifyCaptcha('login', $captcha);
-        if (!$ok) {
-            out(['success' => false, 'error' => $capErr, 'login_captcha_question' => $nextQ], 400);
+        try {
+            $pdo = getDB();
+            [$blkIp, $waitIp] = rateLimitIsBlocked($pdo, 'login_ip', $ip);
+            if ($blkIp) {
+                out(['success' => false, 'refresh_captcha' => true, 'error' => 'Too many failed sign-in attempts. Please wait ' . formatRetryWait($waitIp) . '.'], 429);
+            }
+            if ($email !== '') {
+                [$blkPair, $waitPair] = rateLimitIsBlocked($pdo, 'login_ip_em', $ip . '|' . $email);
+                if ($blkPair) {
+                    out(['success' => false, 'refresh_captcha' => true, 'error' => 'Too many failed attempts for this account. Please wait ' . formatRetryWait($waitPair) . '.'], 429);
+                }
+            }
+        } catch (Throwable $ex) {
+            error_log('ICNHAEM login rl check error: ' . $ex->getMessage());
+        }
+
+        [$capOk, $capErr] = verifyImageCaptcha('login', $captcha);
+        if (!$capOk) {
+            out(['success' => false, 'refresh_captcha' => true, 'error' => $capErr], 400);
         }
         if ($email === '' || $pass === '') {
-            out(['success' => false, 'error' => 'E-mail and password are required.', 'login_captcha_question' => $nextQ], 400);
+            out(['success' => false, 'refresh_captcha' => true, 'error' => 'E-mail and password are required.'], 400);
         }
         try {
             $pdo  = getDB();
@@ -589,8 +552,12 @@ if ($method === 'POST') {
             $stmt->execute([':em' => $email]);
             $user = $stmt->fetch();
             if (!$user || !password_verify($pass, $user['password_hash'])) {
-                out(['success' => false, 'error' => 'Invalid e-mail or password.', 'login_captcha_question' => $nextQ], 401);
+                rateLimitHit($pdo, 'login_ip', $ip, 15, 900, 900);
+                rateLimitHit($pdo, 'login_ip_em', $ip . '|' . $email, 5, 900, 900);
+                out(['success' => false, 'refresh_captcha' => true, 'error' => 'Invalid e-mail or password.'], 401);
             }
+
+            rateLimitClear($pdo, 'login_ip_em', $ip . '|' . $email);
             session_regenerate_id(true);
             $_SESSION['user_id']    = (int)$user['id'];
             $_SESSION['user_name']  = $user['full_name'];
@@ -603,11 +570,11 @@ if ($method === 'POST') {
             ]);
         } catch (Throwable $ex) {
             error_log('ICNHAEM login error: ' . $ex->getMessage());
-            out(['success' => false, 'error' => 'Server error during sign in.'], 500);
+            out(['success' => false, 'refresh_captcha' => true, 'error' => 'Server error during sign in.'], 500);
         }
     }
 
-    /* --- Account Creation (Expiring Register Captcha + Strong Password + Email OTP) --- */
+    /* --- Account Creation (Image Captcha + DB Rate Limit + Strong Password + 5-Attempt OTP Cap) --- */
     if ($action === 'register') {
         $name    = trim($_POST['full_name'] ?? '');
         $email   = strtolower(trim($_POST['email'] ?? ''));
@@ -615,21 +582,40 @@ if ($method === 'POST') {
         $otp     = trim((string)($_POST['otp'] ?? ''));
         $captcha = trim((string)($_POST['captcha'] ?? ''));
 
-        [$ok, $capErr, $nextQ] = verifyCaptcha('register', $captcha);
-        if (!$ok) {
-            out(['success' => false, 'error' => $capErr, 'register_captcha_question' => $nextQ], 400);
-        }
-        if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            out(['success' => false, 'error' => 'Please provide a valid full name and e-mail address.', 'register_captcha_question' => $nextQ], 400);
-        }
-        if (!isStrongPassword($pass)) {
-            out(['success' => false, 'error' => 'Password must be at least 8 characters and include uppercase, lowercase, a number, and a special character.', 'register_captcha_question' => $nextQ], 400);
+        try {
+            $pdo = getDB();
+            [$okIp, $waitIp] = rateLimitHit($pdo, 'register_ip', $ip, 5, 900, 900);
+            if (!$okIp) {
+                out(['success' => false, 'refresh_captcha' => true, 'error' => 'Too many sign-up attempts from your network. Please wait ' . formatRetryWait($waitIp) . '.'], 429);
+            }
+        } catch (Throwable $ex) {
+            error_log('ICNHAEM register rl error: ' . $ex->getMessage());
         }
 
-        // Verify Email OTP
+        [$capOk, $capErr] = verifyImageCaptcha('register', $captcha);
+        if (!$capOk) {
+            out(['success' => false, 'refresh_captcha' => true, 'error' => $capErr], 400);
+        }
+        if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            out(['success' => false, 'refresh_captcha' => true, 'error' => 'Please provide a valid full name and e-mail address.'], 400);
+        }
+        if (!isStrongPassword($pass)) {
+            out(['success' => false, 'refresh_captcha' => true, 'error' => 'Password must be at least 8 characters and include uppercase, lowercase, a number, and a special character.'], 400);
+        }
+
+        // Verify Email OTP with 5-attempt cap
         $saved = $_SESSION['reg_otp'] ?? null;
-        if (!$saved || $saved['email'] !== $email || time() > $saved['expires'] || !hash_equals($saved['code'], $otp)) {
-            out(['success' => false, 'error' => 'Invalid or expired e-mail OTP. Please click "Send OTP" and enter the 6-digit code.', 'register_captcha_question' => $nextQ], 400);
+        if (!$saved || $saved['email'] !== $email || time() > (int)$saved['expires']) {
+            out(['success' => false, 'refresh_captcha' => true, 'error' => 'Invalid or expired e-mail OTP. Please click "Send OTP" and enter the 6-digit code.'], 400);
+        }
+        if (!hash_equals((string)$saved['code'], $otp)) {
+            $_SESSION['reg_otp']['attempts'] = (int)($saved['attempts'] ?? 0) + 1;
+            if ($_SESSION['reg_otp']['attempts'] >= 5) {
+                unset($_SESSION['reg_otp']);
+                out(['success' => false, 'refresh_captcha' => true, 'error' => 'Too many wrong OTP attempts. Please click "Send OTP" to get a fresh code.'], 400);
+            }
+            $left = 5 - $_SESSION['reg_otp']['attempts'];
+            out(['success' => false, 'refresh_captcha' => true, 'error' => "Incorrect e-mail OTP. $left attempt(s) remaining."], 400);
         }
 
         try {
@@ -637,7 +623,7 @@ if ($method === 'POST') {
             $check = $pdo->prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(:em) LIMIT 1");
             $check->execute([':em' => $email]);
             if ($check->fetch()) {
-                out(['success' => false, 'error' => 'An account with this e-mail already exists. Please sign in.', 'register_captcha_question' => $nextQ], 409);
+                out(['success' => false, 'refresh_captcha' => true, 'error' => 'An account with this e-mail already exists. Please sign in.'], 409);
             }
             $hash = password_hash($pass, PASSWORD_DEFAULT);
             $ins  = $pdo->prepare("INSERT INTO users (full_name, email, password_hash) VALUES (:n, :e, :p)");
@@ -658,7 +644,7 @@ if ($method === 'POST') {
             ]);
         } catch (Throwable $ex) {
             error_log('ICNHAEM register error: ' . $ex->getMessage());
-            out(['success' => false, 'error' => 'Server error while creating account.'], 500);
+            out(['success' => false, 'refresh_captcha' => true, 'error' => 'Server error while creating account.'], 500);
         }
     }
 
