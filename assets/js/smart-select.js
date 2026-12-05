@@ -233,15 +233,6 @@
             .replace(/"/g, '&quot;');
     }
 
-    function highlightMatch(text, query) {
-        if (!query) return escapeHtml(text);
-        var idx = text.toLowerCase().indexOf(query.toLowerCase());
-        if (idx === -1) return escapeHtml(text);
-        return escapeHtml(text.slice(0, idx)) +
-            '<mark class="ss-match">' + escapeHtml(text.slice(idx, idx + query.length)) + '</mark>' +
-            escapeHtml(text.slice(idx + query.length));
-    }
-
     function positionMenu(anchorEl, menuEl, minWidth) {
         var rect = anchorEl.getBoundingClientRect();
         var vw = window.innerWidth || document.documentElement.clientWidth;
@@ -677,7 +668,7 @@
                         btn.classList.add('is-selected');
                     }
                     btn.innerHTML =
-                        '<span class="ss-option-label">' + highlightMatch(itemText, q) + '</span>' +
+                        '<span class="ss-option-label">' + escapeHtml(itemText) + '</span>' +
                         '<span class="material-symbols-rounded ss-check" aria-hidden="true">check</span>';
                     btn.addEventListener('click', function () {
                         selectRegular(itemText);
