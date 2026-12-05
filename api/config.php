@@ -8,7 +8,7 @@ if (file_exists(__DIR__ . '/config.local.php')) {
     require_once __DIR__ . '/config.local.php';
 }
 
-// --- Database (Placeholders; override in config.local.php) ----------------
+// --- Database (Override in config.local.php) ------------------------------
 if (!defined('DB_HOST'))    define('DB_HOST', 'localhost');
 if (!defined('DB_NAME'))    define('DB_NAME', 'YOUR_DB_NAME');
 if (!defined('DB_USER'))    define('DB_USER', 'YOUR_DB_USER');
@@ -16,18 +16,17 @@ if (!defined('DB_PASS'))    define('DB_PASS', 'YOUR_DB_PASS');
 if (!defined('DB_CHARSET')) define('DB_CHARSET', 'utf8mb4');
 
 // --- Admin Panel Login (Override in config.local.php) ---------------------
-if (!defined('ADMIN_USER')) define('ADMIN_USER', 'admin');
-if (!defined('ADMIN_PASS')) define('ADMIN_PASS', 'CHANGE_ME');
+// Recommended: set ADMIN_PASS_HASH in config.local.php using password_hash('YourPass', PASSWORD_DEFAULT)
+if (!defined('ADMIN_USER'))      define('ADMIN_USER', 'admin');
+if (!defined('ADMIN_PASS_HASH')) define('ADMIN_PASS_HASH', '');
+if (!defined('ADMIN_PASS'))      define('ADMIN_PASS', 'CHANGE_ME');
 
 // --- Hostinger SMTP Mail Settings (Override SMTP_PASS in config.local.php) -
 if (!defined('SMTP_HOST'))      define('SMTP_HOST', 'smtp.hostinger.com');
 if (!defined('SMTP_PORT'))      define('SMTP_PORT', 465);
 if (!defined('SMTP_USER'))      define('SMTP_USER', 'info@icnhaem2027.com');
-if (!defined('SMTP_PASS'))      define('SMTP_PASS', ''); // Set your Hostinger mailbox password in config.local.php
+if (!defined('SMTP_PASS'))      define('SMTP_PASS', '');
 if (!defined('SMTP_FROM_NAME')) define('SMTP_FROM_NAME', 'ICNHAEM-2027 BHU');
-
-// --- Google OAuth Client ID (Override in config.local.php) ----------------
-if (!defined('GOOGLE_CLIENT_ID')) define('GOOGLE_CLIENT_ID', '');
 
 // --- Mail Recipients ------------------------------------------------------
 if (!defined('SITE_EMAIL')) define('SITE_EMAIL', 'info@icnhaem2027.com');
