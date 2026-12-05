@@ -51,7 +51,7 @@ function getPortalBaseUrl(): string
     $scheme = isHttpsRequest() ? 'https' : 'http';
     $host   = $_SERVER['HTTP_HOST'] ?? 'icnhaem2027.com';
     $host   = preg_replace('/[^A-Za-z0-9.\-:]/', '', $host) ?: 'icnhaem2027.com';
-    return $scheme . '://' . $host . '/portal.html';
+    return $scheme . '://' . $host . '/portal';
 }
 
 function isStrongPassword(string $pass): bool
@@ -120,8 +120,8 @@ function formatUserPayload(array $user): array
 
 function autoLinkSubmissions(PDO $pdo, int $userId, string $email): void
 {
-    $stmt1 = $pdo->prepare("UPDATE abstracts SET user_id = :uid WHERE user_id IS NULL AND LOWER(email) = LOWER(:em)");
-    $stmt1->execute([':uid' => $userId, ':em' => $email]);
+    $stmt1 = $pdo->prepare("UPDATE abstracts SET user_id = :uid WHERE user_id IS NULL AND (LOWER(email) = LOWER(:em) OR LOWER(comm_author_email) = LOWER(:em2))");
+    $stmt1->execute([':uid' => $userId, ':em' => $email, ':em2' => $email]);
 
     $stmt2 = $pdo->prepare("UPDATE registrations SET user_id = :uid WHERE user_id IS NULL AND LOWER(email) = LOWER(:em)");
     $stmt2->execute([':uid' => $userId, ':em' => $email]);
@@ -250,8 +250,8 @@ if ($method === 'GET') {
             autoLinkSubmissions($pdo, $uid, $email);
 
             $aStmt = $pdo->prepare("SELECT temp_id, full_abstract_id, abstract_title, presentation_preference, status, created_at
-                                    FROM abstracts WHERE user_id = :uid OR LOWER(email) = LOWER(:em) ORDER BY created_at DESC");
-            $aStmt->execute([':uid' => $uid, ':em' => $email]);
+                                    FROM abstracts WHERE user_id = :uid OR LOWER(email) = LOWER(:em) OR LOWER(comm_author_email) = LOWER(:em2) ORDER BY created_at DESC");
+            $aStmt->execute([':uid' => $uid, ':em' => $email, ':em2' => $email]);
 
             $rStmt = $pdo->prepare("SELECT reg_temp_id, reg_full_id, fee_category, fee_paid, currency, transaction_id, participation_type, status, created_at
                                     FROM registrations WHERE user_id = :uid OR LOWER(email) = LOWER(:em) ORDER BY created_at DESC");
