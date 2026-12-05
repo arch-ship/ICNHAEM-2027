@@ -27,6 +27,7 @@ function sendSecurityHeaders(bool $json = true): void
     header('Permissions-Policy: geolocation=(), microphone=(), camera=()');
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     header('Pragma: no-cache');
+    header('X-LiteSpeed-Cache-Control: no-cache');
     if (isHttpsRequest()) {
         header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
     }
