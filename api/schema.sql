@@ -79,3 +79,16 @@ CREATE TABLE IF NOT EXISTS support_tickets (
     status ENUM('open','resolved') NOT NULL DEFAULT 'open',
     INDEX idx_tickets_email (email)
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS password_resets (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    user_id INT NOT NULL,
+    email VARCHAR(255) NOT NULL,
+    type ENUM('reset_link','login_otp') NOT NULL,
+    token_hash CHAR(64) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    used_at DATETIME DEFAULT NULL,
+    INDEX idx_resets_email_type (email, type),
+    INDEX idx_resets_token (token_hash)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
