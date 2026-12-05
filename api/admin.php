@@ -54,6 +54,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['admin_action'] ?? '') === 
     }
 }
 
+function ensureSupportTicketsTableAdmin(PDO $pdo): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS support_tickets (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        ticket_id VARCHAR(50) NOT NULL UNIQUE,
+        full_name VARCHAR(255) NOT NULL,
+        email VARCHAR(255) NOT NULL,
+        subject VARCHAR(255) NOT NULL,
+        message TEXT NOT NULL,
+        status ENUM('open','resolved') NOT NULL DEFAULT 'open',
+        resolution_note TEXT DEFAULT NULL,
+        closed_at DATETIME DEFAULT NULL,
+        INDEX idx_tickets_email (email),
+        INDEX idx_tickets_status (status)
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+    try { $pdo->exec("ALTER TABLE support_tickets ADD COLUMN resolution_note TEXT DEFAULT NULL"); } catch (Throwable $e) {}
+    try { $pdo->exec("ALTER TABLE support_tickets ADD COLUMN closed_at DATETIME DEFAULT NULL"); } catch (Throwable $e) {}
+}
+
 /* Protected Admin Actions */
 if ($isAdmin) {
     /* Secure file download (uploads/ is blocked publicly via uploads/.htaccess) */
@@ -77,7 +97,15 @@ if ($isAdmin) {
     /* CSV Export */
     if (isset($_GET['export'])) {
         $pdo = getDB();
-        $which = $_GET['export'] === 'registrations' ? 'registrations' : 'abstracts';
+        $reqExport = (string)$_GET['export'];
+        if ($reqExport === 'registrations') {
+            $which = 'registrations';
+        } elseif ($reqExport === 'tickets') {
+            ensureSupportTicketsTableAdmin($pdo);
+            $which = 'support_tickets';
+        } else {
+            $which = 'abstracts';
+        }
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="icnhaem2027_' . $which . '_' . date('Ymd') . '.csv"');
         $out = fopen('php://output', 'w');
@@ -87,6 +115,48 @@ if ($isAdmin) {
             foreach ($rows as $r) fputcsv($out, $r);
         }
         fclose($out);
+        exit;
+    }
+
+    /* Close or Re-open Support Ticket (+ Send Ticket Closed Email) */
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['admin_action'] ?? '', ['close_ticket', 'reopen_ticket'], true)) {
+        if (!hash_equals($csrf, (string)($_POST['csrf_token'] ?? ''))) {
+            http_response_code(403);
+            exit('Invalid CSRF token');
+        }
+        $pdo = getDB();
+        ensureSupportTicketsTableAdmin($pdo);
+        $tid  = (int)($_POST['id'] ?? 0);
+        $note = trim((string)($_POST['resolution_note'] ?? ''));
+
+        if ($tid > 0) {
+            if (($_POST['admin_action'] ?? '') === 'close_ticket') {
+                $stmt = $pdo->prepare("UPDATE support_tickets SET status = 'resolved', resolution_note = :note, closed_at = NOW() WHERE id = :id");
+                $stmt->execute([':note' => $note !== '' ? $note : null, ':id' => $tid]);
+
+                $q = $pdo->prepare("SELECT ticket_id, full_name, email, subject FROM support_tickets WHERE id = :id LIMIT 1");
+                $q->execute([':id' => $tid]);
+                if ($row = $q->fetch()) {
+                    $sub = '[' . CONF_NAME . '] Support Ticket Closed (' . $row['ticket_id'] . ')';
+                    $noteBlock = ($note !== '')
+                        ? '<br><strong>Resolution Note:</strong><br><span style="color:#24292f;">' . nl2br(htmlspecialchars($note, ENT_QUOTES, 'UTF-8')) . '</span>'
+                        : '';
+                    $inner = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Dear <strong>' . htmlspecialchars($row['full_name'], ENT_QUOTES, 'UTF-8') . '</strong>,</p>'
+                           . '<p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#24292f;">Your support ticket for <strong>' . CONF_NAME . '</strong> has been marked as <strong>CLOSED / RESOLVED</strong> by our organizing team.</p>'
+                           . '<div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:14px 16px;margin:16px 0;font-size:13px;line-height:1.7;">'
+                           . '<strong>Ticket ID:</strong> ' . htmlspecialchars($row['ticket_id'], ENT_QUOTES, 'UTF-8') . '<br>'
+                           . '<strong>Status:</strong> <span style="display:inline-block;background:#ECFDF5;color:#166534;border:1px solid #A7F3D0;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">CLOSED</span><br>'
+                           . '<strong>Subject:</strong> ' . htmlspecialchars($row['subject'], ENT_QUOTES, 'UTF-8')
+                           . $noteBlock
+                           . '</div>'
+                           . '<p style="margin:0;font-size:13px;line-height:1.6;color:#57606a;">If you still need assistance, feel free to reply to ' . htmlspecialchars(SITE_EMAIL, ENT_QUOTES, 'UTF-8') . ' or raise a new ticket on our Contact page.</p>';
+                    sendConferenceMail($row['email'], $sub, buildModernEmailHtml('Support Ticket Closed', $inner), '', true);
+                }
+            } else {
+                $pdo->prepare("UPDATE support_tickets SET status = 'open', closed_at = NULL WHERE id = :id")->execute([':id' => $tid]);
+            }
+        }
+        header('Location: admin.php?tab=tickets');
         exit;
     }
 
@@ -141,15 +211,19 @@ if ($isAdmin) {
     }
 }
 
-$activeTab = ($_GET['tab'] ?? 'abstracts') === 'registrations' ? 'registrations' : 'abstracts';
+$tabParam  = (string)($_GET['tab'] ?? 'abstracts');
+$activeTab = in_array($tabParam, ['abstracts', 'registrations', 'tickets'], true) ? $tabParam : 'abstracts';
 $abstracts = [];
 $registrations = [];
+$tickets = [];
 $dbError = '';
 if ($isAdmin) {
     try {
         $pdo = getDB();
+        ensureSupportTicketsTableAdmin($pdo);
         $abstracts = $pdo->query("SELECT * FROM abstracts ORDER BY created_at DESC")->fetchAll();
         $registrations = $pdo->query("SELECT * FROM registrations ORDER BY created_at DESC")->fetchAll();
+        $tickets = $pdo->query("SELECT * FROM support_tickets ORDER BY FIELD(status, 'open', 'resolved'), created_at DESC")->fetchAll();
     } catch (Throwable $ex) {
         $dbError = 'Database connection failed. Please check DB credentials in config.local.php and import schema.sql.';
     }
@@ -165,7 +239,7 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/css/style.css?v=4.1">
+    <link rel="stylesheet" href="../assets/css/style.css?v=4.2">
 </head>
 <body>
 <header class="site-header">
@@ -291,16 +365,18 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
             <?php
                 $accCount = count(array_filter($abstracts, fn($a) => $a['status'] === 'accepted'));
                 $confCount = count(array_filter($registrations, fn($r) => $r['status'] === 'confirmed'));
+                $openTickets = count(array_filter($tickets, fn($t) => ($t['status'] ?? 'open') === 'open'));
                 $totalFees = array_sum(array_map(fn($r) => is_numeric($r['fee_paid']) ? (float)$r['fee_paid'] : 0, $registrations));
             ?>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:24px;">
                 <div>
                     <span class="eyebrow">ICNHAEM-2027 Control Desk</span>
-                    <h1 class="section-title" style="margin:0;">Submissions &amp; Registrations</h1>
+                    <h1 class="section-title" style="margin:0;">Submissions, Registrations &amp; Support</h1>
                 </div>
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
                     <a href="admin.php?export=abstracts" class="btn btn-ghost btn-small">Export Abstracts CSV</a>
-                    <a href="admin.php?export=registrations" class="btn btn-primary btn-small">Export Registrations CSV</a>
+                    <a href="admin.php?export=registrations" class="btn btn-ghost btn-small">Export Registrations CSV</a>
+                    <a href="admin.php?export=tickets" class="btn btn-primary btn-small">Export Tickets CSV</a>
                 </div>
             </div>
 
@@ -308,16 +384,18 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
                 <div class="alert alert-error show"><?php echo h($dbError); ?></div>
             <?php endif; ?>
 
-            <div class="stats" style="margin-bottom:26px;">
+            <div class="stats admin-stats-5" style="margin-bottom:26px;">
                 <div class="stat"><div class="stat-value"><?php echo count($abstracts); ?></div><div class="stat-label">Total Abstracts</div></div>
                 <div class="stat"><div class="stat-value"><?php echo $accCount; ?></div><div class="stat-label">Accepted Abstracts</div></div>
                 <div class="stat"><div class="stat-value"><?php echo count($registrations); ?></div><div class="stat-label">Total Registrations</div></div>
                 <div class="stat"><div class="stat-value"><?php echo $confCount; ?></div><div class="stat-label">Confirmed (₹<?php echo number_format($totalFees); ?>)</div></div>
+                <div class="stat"><div class="stat-value"><?php echo $openTickets; ?> / <?php echo count($tickets); ?></div><div class="stat-label">Open Support Tickets</div></div>
             </div>
 
             <div class="committee-tabs" style="margin-bottom:18px;">
                 <a href="admin.php?tab=abstracts" class="tab-btn <?php echo $activeTab === 'abstracts' ? 'active' : ''; ?>">Abstracts (<?php echo count($abstracts); ?>)</a>
                 <a href="admin.php?tab=registrations" class="tab-btn <?php echo $activeTab === 'registrations' ? 'active' : ''; ?>">Registrations (<?php echo count($registrations); ?>)</a>
+                <a href="admin.php?tab=tickets" class="tab-btn <?php echo $activeTab === 'tickets' ? 'active' : ''; ?>">Support Tickets (<?php echo $openTickets; ?> open)</a>
             </div>
 
             <?php if ($activeTab === 'abstracts'): ?>
@@ -354,7 +432,7 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
                         </tbody>
                     </table>
                 </div>
-            <?php else: ?>
+            <?php elseif ($activeTab === 'registrations'): ?>
                 <div class="table-wrap">
                     <table>
                         <thead>
@@ -385,6 +463,69 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
                                                 <option value="rejected" <?php echo $r['status']==='rejected'?'selected':''; ?>>Rejected</option>
                                             </select>
                                         </form>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php else: ?>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Ticket ID</th><th>Participant</th><th>Subject &amp; Message</th><th>Status</th><th>Action</th></tr>
+                        </thead>
+                        <tbody>
+                            <?php if (!$tickets): ?>
+                                <tr><td colspan="5" style="text-align:center; color:var(--muted);">No support tickets raised yet.</td></tr>
+                            <?php endif; ?>
+                            <?php foreach ($tickets as $t): ?>
+                                <?php $isOpenTkt = (($t['status'] ?? 'open') === 'open'); ?>
+                                <tr>
+                                    <td>
+                                        <strong><?php echo h($t['ticket_id']); ?></strong><br>
+                                        <small style="color:var(--muted);"><?php echo h(substr((string)$t['created_at'], 0, 16)); ?></small>
+                                    </td>
+                                    <td>
+                                        <strong><?php echo h($t['full_name']); ?></strong><br>
+                                        <small><a href="mailto:<?php echo h($t['email']); ?>"><?php echo h($t['email']); ?></a></small>
+                                    </td>
+                                    <td style="max-width:380px;">
+                                        <strong><?php echo h($t['subject']); ?></strong><br>
+                                        <div style="font-size:0.86rem; color:var(--ink-soft); margin-top:4px; white-space:pre-wrap;"><?php echo h($t['message']); ?></div>
+                                        <?php if (!empty($t['resolution_note'])): ?>
+                                            <div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:var(--success-bg); color:var(--success); font-size:0.82rem;">
+                                                <strong>Resolution Note:</strong> <?php echo h($t['resolution_note']); ?>
+                                            </div>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php if ($isOpenTkt): ?>
+                                            <span class="status-badge status-pending">Open</span>
+                                        <?php else: ?>
+                                            <span class="status-badge status-confirmed">Closed</span>
+                                            <?php if (!empty($t['closed_at'])): ?>
+                                                <br><small style="color:var(--muted);"><?php echo h(substr((string)$t['closed_at'], 0, 10)); ?></small>
+                                            <?php endif; ?>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td style="min-width:220px;">
+                                        <?php if ($isOpenTkt): ?>
+                                            <form method="POST" style="display:flex; flex-direction:column; gap:6px;">
+                                                <input type="hidden" name="admin_action" value="close_ticket">
+                                                <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
+                                                <input type="hidden" name="id" value="<?php echo (int)$t['id']; ?>">
+                                                <input type="text" name="resolution_note" placeholder="Optional closing note to user..." style="padding:7px 9px; border-radius:7px; border:1px solid var(--line-strong); font-size:0.83rem;">
+                                                <button type="submit" class="btn btn-primary btn-small" style="width:100%;">Close Ticket &amp; Notify</button>
+                                            </form>
+                                        <?php else: ?>
+                                            <form method="POST">
+                                                <input type="hidden" name="admin_action" value="reopen_ticket">
+                                                <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
+                                                <input type="hidden" name="id" value="<?php echo (int)$t['id']; ?>">
+                                                <button type="submit" class="btn btn-ghost btn-small">Re-open Ticket</button>
+                                            </form>
+                                        <?php endif; ?>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -452,6 +593,6 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     if (eye) eye.addEventListener('click', function () { masked = !masked; render(hidden.value.length); });
 })();
 </script>
-<script src="../assets/js/smart-select.js?v=4.1" defer></script>
+<script src="../assets/js/smart-select.js?v=4.2" defer></script>
 </body>
 </html>
