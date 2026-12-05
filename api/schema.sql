@@ -1,4 +1,4 @@
--- ICNHAEM-2027 Database Schema (with Participant Portal & Admin support)
+-- ICNHAEM-2027 Database Schema (Hardened Security + Participant Portal + Admin)
 -- Import this file into your Hostinger MySQL database via phpMyAdmin
 
 CREATE TABLE IF NOT EXISTS users (
@@ -87,8 +87,16 @@ CREATE TABLE IF NOT EXISTS password_resets (
     email VARCHAR(255) NOT NULL,
     type ENUM('reset_link','login_otp') NOT NULL,
     token_hash CHAR(64) NOT NULL,
+    attempts INT NOT NULL DEFAULT 0,
     expires_at DATETIME NOT NULL,
     used_at DATETIME DEFAULT NULL,
     INDEX idx_resets_email_type (email, type),
     INDEX idx_resets_token (token_hash)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS rate_limits (
+    rl_key VARCHAR(191) NOT NULL PRIMARY KEY,
+    attempts INT NOT NULL DEFAULT 0,
+    window_start INT NOT NULL,
+    blocked_until INT NOT NULL DEFAULT 0
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
