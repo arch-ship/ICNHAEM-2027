@@ -44,7 +44,7 @@ if (!is_string($postedToken) || !hash_equals($_SESSION['csrf_token'] ?? '', $pos
     echo json_encode(['success' => false, 'error' => 'Invalid or expired session. Please refresh the page.']);
     exit;
 }
-if (!empty($_POST['website'])) {
+if (!empty($_POST['icnhaem_hp_trap'])) {
     echo json_encode(['success' => true, 'ticket_id' => 'ICNHAEM-TKT-0000']);
     exit;
 }
