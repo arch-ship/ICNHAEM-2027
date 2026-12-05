@@ -2,7 +2,7 @@
 /**
  * ICNHAEM-2027 Mail Helper
  * Sends authenticated SSL SMTP emails via Hostinger (smtp.hostinger.com:465)
- * with HTML support (GitHub-style modern email layout) and PHP mail() fallback.
+ * with modern HTML templates + dark digit-tile OTP card + Gmail native code detection.
  */
 
 function smtpRead($sock): string
@@ -26,7 +26,44 @@ function smtpCmd($sock, string $cmd, array $okCodes = [250, 235, 334, 354, 221])
 }
 
 /**
- * Wraps email content in a clean, GitHub-inspired HTML card.
+ * Builds the dark-card individual digit-tile OTP block (matching the requested screenshot)
+ * paired with a blue pill action button and clean code text for Gmail's native Copy Code chip.
+ */
+function buildOtpCardHtml(string $code, string $label = 'Code requested', string $actionUrl = '', string $actionText = ''): string
+{
+    $digits = str_split(preg_replace('/[^0-9A-Za-z]/', '', $code));
+    $tilesHtml = '';
+    foreach ($digits as $d) {
+        $safeD = htmlspecialchars($d, ENT_QUOTES, 'UTF-8');
+        $tilesHtml .= '<td style="padding:0 6px 0 0;">'
+                    . '<div style="width:38px;height:46px;line-height:46px;text-align:center;background-color:#0d1117;border:1px solid #30363d;border-radius:8px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:24px;font-weight:700;color:#ffffff;">'
+                    . $safeD
+                    . '</div></td>';
+    }
+
+    $btnHtml = '';
+    if ($actionUrl !== '' && $actionText !== '') {
+        $safeUrl  = htmlspecialchars($actionUrl, ENT_QUOTES, 'UTF-8');
+        $safeText = htmlspecialchars($actionText, ENT_QUOTES, 'UTF-8');
+        $btnHtml  = '<div style="margin-top:18px;">'
+                  . '<a href="' . $safeUrl . '" style="display:inline-block;background-color:#0b66a2;color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif;font-size:14px;font-weight:700;text-decoration:none;padding:10px 24px;border-radius:999px;">'
+                  . $safeText
+                  . '</a></div>';
+    }
+
+    $safeLabel = htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
+    $safeCode  = htmlspecialchars($code, ENT_QUOTES, 'UTF-8');
+
+    return '<div style="margin:20px 0;padding:22px 20px;background-color:#1c2128;border:1px solid #30363d;border-radius:12px;">'
+         . '<div style="font-size:14px;font-weight:600;color:#e6edf3;margin:0 0 14px 0;">' . $safeLabel . '</div>'
+         . '<table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>' . $tilesHtml . '</tr></table>'
+         . $btnHtml
+         . '<div style="margin-top:14px;font-size:12px;color:#9198a1;">Verification code: <strong style="color:#ffffff;letter-spacing:2px;">' . $safeCode . '</strong></div>'
+         . '</div>';
+}
+
+/**
+ * Wraps email content in a clean, GitHub-inspired HTML card with BHU maroon/gold header.
  */
 function buildModernEmailHtml(string $heading, string $innerHtml, string $footerNote = ''): string
 {
