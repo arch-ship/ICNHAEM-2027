@@ -1,25 +1,10 @@
 <?php
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/mailer.php';
 
-header('X-Content-Type-Options: nosniff');
-header('X-Frame-Options: DENY');
-header('Referrer-Policy: strict-origin-when-cross-origin');
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_set_cookie_params([
-        'lifetime' => 0,
-        'path'     => '/',
-        'httponly' => true,
-        'samesite' => 'Strict',
-        'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
-    ]);
-    session_start();
-}
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-$csrfToken = $_SESSION['csrf_token'];
+sendSecurityHeaders(false);
+$csrfToken = startSecureSession('Lax', 3600);
 
 /** Store an uploaded JPG/PNG/PDF using the detected MIME type, never the client's name. */
 function handleUpload(string $key, string $prefix, array &$errors, string $customName = ''): string
@@ -94,6 +79,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['lookup_abstract'])) {
             exit;
         }
         $pdo = getDB();
+        [$okLook, $waitLook] = rateLimitHit($pdo, 'lookup_abs_ip', getClientIp(), 20, 900, 900);
+        if (!$okLook) {
+            http_response_code(429);
+            echo json_encode(['found' => false, 'error' => 'Too many lookup requests. Please wait ' . formatRetryWait($waitLook) . '.']);
+            exit;
+        }
         $stmt = $pdo->prepare("SELECT temp_id, full_abstract_id, full_name, abstract_title, comm_author_name
                                FROM abstracts WHERE temp_id = :id OR full_abstract_id = :id2 LIMIT 1");
         $stmt->execute([':id' => $id, ':id2' => $id]);
@@ -128,6 +119,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
         $now = time();
+        $pdoCheck = getDB();
+        [$okRegUpload, $waitRegUpload] = rateLimitHit($pdoCheck, 'reg_upload_ip', getClientIp(), 5, 3600, 3600);
+        if (!$okRegUpload) {
+            fail(['Too many registration attempts from your network. Please wait ' . formatRetryWait($waitRegUpload) . '.'], 429);
+        }
         if (isset($_SESSION['last_submit']) && ($now - $_SESSION['last_submit']) < 30) {
             fail(['Please wait a moment before submitting again.'], 429);
         }
