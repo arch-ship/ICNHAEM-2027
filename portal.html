@@ -433,34 +433,43 @@
                     <div style="display:flex; gap:10px; flex-wrap:wrap;">
                         <a href="abstract.html" class="btn btn-ghost btn-small">Submit Abstract</a>
                         <a href="registration.html" class="btn btn-primary btn-small">Register</a>
+                        <button type="button" id="openSettingsBtn" class="btn btn-ghost btn-small"><span class="material-symbols-rounded" aria-hidden="true">manage_accounts</span> Account Settings</button>
                         <button type="button" id="logoutBtn" class="btn btn-ghost btn-small">Sign Out</button>
                     </div>
                 </div>
 
-                <div class="grid grid-2">
-                    <!-- My Abstracts -->
-                    <div class="panel">
-                        <span class="eyebrow">Submissions</span>
-                        <h3 class="panel-title">My Abstracts</h3>
-                        <div id="abstractsList">
-                            <p style="color:var(--muted);">Loading...</p>
+                <!-- Main Dashboard Content (Default View on Login) -->
+                <div id="dashMainContent">
+                    <div class="grid grid-2">
+                        <!-- My Abstracts -->
+                        <div class="panel">
+                            <span class="eyebrow">Submissions</span>
+                            <h3 class="panel-title">My Abstracts</h3>
+                            <div id="abstractsList">
+                                <p style="color:var(--muted);">Loading...</p>
+                            </div>
                         </div>
-                    </div>
 
-                    <!-- My Registrations -->
-                    <div class="panel">
-                        <span class="eyebrow">Participation</span>
-                        <h3 class="panel-title">My Registrations</h3>
-                        <div id="registrationsList">
-                            <p style="color:var(--muted);">Loading...</p>
+                        <!-- My Registrations -->
+                        <div class="panel">
+                            <span class="eyebrow">Participation</span>
+                            <h3 class="panel-title">My Registrations</h3>
+                            <div id="registrationsList">
+                                <p style="color:var(--muted);">Loading...</p>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Account Settings: Login Preference, Change Password, Change E-mail -->
-                <div class="mt-2">
-                    <span class="eyebrow">Account Settings</span>
-                    <h2 class="section-title" style="font-size:1.45rem; margin-bottom:14px;">Manage Sign-In, Password &amp; E-mail</h2>
+                <!-- Account Settings View (Hidden by Default — Opens Only When User Clicks "Account Settings") -->
+                <div id="accountSettingsView" style="display:none;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+                        <div>
+                            <span class="eyebrow">Account Settings</span>
+                            <h2 class="section-title" style="font-size:1.45rem; margin:0;">Manage Sign-In, Password &amp; E-mail</h2>
+                        </div>
+                        <button type="button" id="backToDashBtn" class="btn btn-ghost btn-small"><span class="material-symbols-rounded" aria-hidden="true">arrow_back</span> Back to Dashboard</button>
+                    </div>
                     <div class="alert alert-error" id="settingsError" role="alert"></div>
                     <div class="alert alert-success" id="settingsSuccess" role="status"></div>
 
@@ -799,6 +808,10 @@
     var modalSuccess = document.getElementById('modalSuccess');
 
     /* Dashboard Account Settings elements */
+    var dashMainContent = document.getElementById('dashMainContent');
+    var accountSettingsView = document.getElementById('accountSettingsView');
+    var openSettingsBtn = document.getElementById('openSettingsBtn');
+    var backToDashBtn = document.getElementById('backToDashBtn');
     var dashAcceptAlert = document.getElementById('dashAcceptAlert');
     var dashAcceptDetails = document.getElementById('dashAcceptDetails');
     var settingsError = document.getElementById('settingsError');
@@ -1094,6 +1107,29 @@
     function showSettingsError(msg) { settingsSuccess.classList.remove('show'); settingsError.textContent = msg; settingsError.classList.add('show'); }
     function showSettingsSuccess(msg) { settingsError.classList.remove('show'); settingsSuccess.textContent = msg; settingsSuccess.classList.add('show'); }
     function hideSettingsAlerts() { settingsError.classList.remove('show'); settingsSuccess.classList.remove('show'); }
+
+    function setDashboardSubView(view) {
+        var isSettings = (view === 'settings');
+        dashMainContent.style.display = isSettings ? 'none' : 'block';
+        accountSettingsView.style.display = isSettings ? 'block' : 'none';
+        if (openSettingsBtn) {
+            openSettingsBtn.innerHTML = isSettings
+                ? '<span class="material-symbols-rounded" aria-hidden="true">dashboard</span> My Submissions'
+                : '<span class="material-symbols-rounded" aria-hidden="true">manage_accounts</span> Account Settings';
+        }
+        hideSettingsAlerts();
+    }
+    if (openSettingsBtn) {
+        openSettingsBtn.addEventListener('click', function () {
+            var showingSettings = accountSettingsView.style.display === 'block';
+            setDashboardSubView(showingSettings ? 'main' : 'settings');
+        });
+    }
+    if (backToDashBtn) {
+        backToDashBtn.addEventListener('click', function () {
+            setDashboardSubView('main');
+        });
+    }
 
     /* Create Account Radio Toggle: Password vs One-Time E-mail Code */
     function getRegAuthMethod() {
@@ -1551,7 +1587,7 @@
     function loadDashboard(user, showPwPrompt) {
         authView.style.display = 'none';
         dashView.style.display = 'block';
-        hideSettingsAlerts();
+        setDashboardSubView('main');
         syncSettingsUI(user);
 
         if (showPwPrompt) openUpdatePwModal();
