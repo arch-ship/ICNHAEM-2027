@@ -165,7 +165,7 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/css/style.css?v=4.0">
+    <link rel="stylesheet" href="../assets/css/style.css?v=4.1">
 </head>
 <body>
 <header class="site-header">
@@ -452,5 +452,6 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     if (eye) eye.addEventListener('click', function () { masked = !masked; render(hidden.value.length); });
 })();
 </script>
+<script src="../assets/js/smart-select.js?v=4.1" defer></script>
 </body>
 </html>
