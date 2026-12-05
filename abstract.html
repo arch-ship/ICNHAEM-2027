@@ -11,7 +11,7 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="assets/css/style.css?v=3.4">
+    <link rel="stylesheet" href="assets/css/style.css?v=4.1">
 </head>
 <body>
 
@@ -114,11 +114,44 @@
                             <div class="field"><label for="gender">Gender <span class="req">*</span></label><select id="gender" name="gender" required><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></div>
                             <div class="field"><label for="email">E-mail address <span class="req">*</span></label><input id="email" name="email" type="email" required placeholder="you@university.edu"></div>
                             <div class="field"><label for="mobile">Mobile number <span class="req">*</span></label><input id="mobile" name="mobile" type="tel" required placeholder="+91-XXXXXXXXXX"></div>
-                            <div class="field"><label for="country">Country <span class="req">*</span></label><input id="country" name="country" type="text" required placeholder="India"></div>
-                            <div class="field"><label for="designation">Designation</label><input id="designation" name="designation" type="text" placeholder="Professor, Research Scholar, ..."></div>
-                            <div class="field"><label for="department">Department</label><input id="department" name="department" type="text" placeholder="Physics, Chemistry, Materials Science, ..."></div>
-                            <div class="field full"><label for="institute">Institute / university / organisation <span class="req">*</span></label><input id="institute" name="institute" type="text" required placeholder="Full name of your institution"></div>
-                            <div class="field full"><label for="address">Postal address</label><textarea id="address" name="address" placeholder="Street, city, state, postal code"></textarea></div>
+                            <div class="field">
+                                <label for="country">Country <span class="req">*</span></label>
+                                <div class="ss-combo" data-combobox="country" data-id="country" data-name="country" data-required="true" data-placeholder="Click or type to search country..."></div>
+                            </div>
+                            <div class="field">
+                                <label for="designation">Designation</label>
+                                <div class="ss-combo" data-combobox="designation" data-id="designation" data-name="designation" data-allow-other="true" data-other-label="Other" data-other-placeholder="Enter your designation" data-placeholder="Select or type designation..."></div>
+                            </div>
+                            <div class="field">
+                                <label for="department">Department</label>
+                                <div class="ss-combo" data-combobox="department" data-id="department" data-name="department" data-allow-other="true" data-other-label="Other" data-other-placeholder="Enter your department" data-placeholder="Select or type department..."></div>
+                            </div>
+                            <div class="field full">
+                                <label for="institute">Institute / university / organisation <span class="req">*</span></label>
+                                <div class="ss-combo" data-combobox="institute" data-id="institute" data-name="institute" data-required="true" data-allow-other="true" data-other-label="Other" data-other-placeholder="Enter full name of your institute / university / organisation" data-placeholder="Select or type institute name..."></div>
+                            </div>
+                            <div class="field full">
+                                <input type="hidden" id="address" name="address" value="">
+                                <div class="address-parts-card">
+                                    <div class="address-parts-title"><span class="material-symbols-rounded" aria-hidden="true">home_pin</span> Postal Address</div>
+                                    <div class="field full">
+                                        <label for="addr_street">House / Flat / Street / Campus</label>
+                                        <input id="addr_street" type="text" placeholder="House no., street name, locality or campus">
+                                    </div>
+                                    <div class="field">
+                                        <label for="addr_state">State / Province</label>
+                                        <div class="ss-combo" data-combobox="state" data-id="addr_state" data-allow-other="true" data-other-label="Other" data-other-placeholder="Enter your state / province" data-placeholder="Select or type state / province..."></div>
+                                    </div>
+                                    <div class="field">
+                                        <label for="addr_city">City / District</label>
+                                        <div class="ss-combo" data-combobox="city" data-id="addr_city" data-allow-other="true" data-other-label="Other" data-other-placeholder="Enter your city / district" data-placeholder="Select or type city / district..."></div>
+                                    </div>
+                                    <div class="field">
+                                        <label for="addr_pin">PIN / Postal Code</label>
+                                        <input id="addr_pin" type="text" maxlength="16" placeholder="e.g. 221005">
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -209,6 +242,7 @@
 </footer>
 
 <script src="assets/js/main.js?v=3.1" defer></script>
+<script src="assets/js/smart-select.js?v=4.1" defer></script>
 <script src="assets/js/abstract.js?v=3.1" defer></script>
 </body>
 </html>
