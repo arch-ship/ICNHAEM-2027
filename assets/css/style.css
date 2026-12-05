@@ -2221,3 +2221,193 @@ tbody tr:nth-child(even) { background: #FCFBF9; }
 @media (max-width: 540px) {
     .pw-criteria { grid-template-columns: 1fr; }
 }
+
+/* ---------- V12: Forgot Password Options & Android-Compatible Update Password Modal ---------- */
+.forgot-link-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 2px;
+}
+.text-link-btn {
+    background: none;
+    border: none;
+    padding: 4px 2px;
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--maroon);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    min-height: 36px;
+    touch-action: manipulation;
+}
+.text-link-btn:hover {
+    color: var(--maroon-dark);
+}
+.recovery-back-btn {
+    background: none;
+    border: none;
+    padding: 4px 0;
+    margin-bottom: 12px;
+    font-family: var(--font-display);
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    touch-action: manipulation;
+}
+.recovery-back-btn:hover {
+    color: var(--maroon);
+}
+.recovery-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 14px 0 18px;
+}
+.recovery-opt-btn {
+    text-align: left;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1.5px solid var(--line-strong);
+    background: var(--bg);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+    touch-action: manipulation;
+    min-height: 92px;
+}
+.recovery-opt-btn .material-symbols-rounded {
+    color: var(--maroon);
+    background: var(--maroon-soft);
+    padding: 7px;
+    border-radius: 9px;
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.recovery-opt-btn strong {
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    color: var(--ink);
+}
+.recovery-opt-btn span.opt-desc {
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.35;
+}
+.recovery-opt-btn.active {
+    border-color: var(--maroon);
+    background: var(--maroon-soft);
+    box-shadow: 0 0 0 3px rgba(122, 18, 22, 0.1);
+}
+
+/* Android-Compatible Modal Pop-Up (uses 100dvh, safe-area-inset, internal scroll for soft keyboard) */
+body.modal-open {
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+.portal-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 1000;
+    background: rgba(24, 14, 15, 0.68);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+.portal-modal-backdrop.open {
+    display: flex;
+}
+.portal-modal-card {
+    width: 100%;
+    max-width: 460px;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--maroon);
+    border-radius: var(--radius-lg);
+    padding: 26px 24px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
+    margin: auto;
+}
+.portal-modal-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    background: var(--maroon-soft);
+    color: var(--maroon);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+}
+.portal-modal-icon .material-symbols-rounded {
+    font-size: 1.65rem;
+}
+.portal-modal-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 20px;
+}
+.portal-modal-actions .btn {
+    width: 100%;
+    min-height: 46px;
+    touch-action: manipulation;
+}
+
+@media (max-width: 640px) {
+    .recovery-options { grid-template-columns: 1fr; }
+    .portal-modal-backdrop {
+        align-items: flex-end;
+        padding: 12px;
+        padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+    .portal-modal-card {
+        max-height: calc(100dvh - 24px);
+        padding: 22px 18px;
+        border-radius: 18px;
+    }
+    .portal-modal-actions {
+        grid-template-columns: 1fr;
+    }
+    /* Prevent Android Chrome / Safari auto-zoom on input focus */
+    .field input[type="text"],
+    .field input[type="password"],
+    .field input[type="email"],
+    .field input[type="tel"],
+    .field input[type="number"],
+    .field select,
+    .field textarea {
+        font-size: 16px;
+    }
+    .pw-ext-btn {
+        width: 44px;
+        height: 44px;
+    }
+}
