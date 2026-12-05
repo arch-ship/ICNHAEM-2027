@@ -11,7 +11,7 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="assets/css/style.css?v=3.9">
+    <link rel="stylesheet" href="assets/css/style.css?v=4.0">
 </head>
 <body>
 
@@ -152,7 +152,6 @@
                                         </button>
                                     </div>
                                 </div>
-                                </div>
                                 <div class="forgot-link-row">
                                     <button type="button" class="text-link-btn" id="openForgotBtn">Forgot password?</button>
                                 </div>
@@ -160,11 +159,13 @@
                             <div class="field">
                                 <label for="login_captcha">Security Captcha <span class="req">*</span></label>
                                 <div class="captcha-row">
-                                    <span class="captcha-badge" id="captchaQuestion">Loading...</span>
-                                    <button type="button" class="pw-icon-btn" id="refreshCaptchaBtn" title="Refresh captcha" aria-label="Refresh captcha">
+                                    <div class="captcha-img-wrap">
+                                        <img id="loginCaptchaImg" class="captcha-img" src="api/captcha_img.php?form=login" alt="Sign in security captcha" width="156" height="46">
+                                    </div>
+                                    <button type="button" class="pw-ext-btn" id="refreshCaptchaBtn" title="Refresh captcha" aria-label="Refresh captcha">
                                         <span class="material-symbols-rounded" aria-hidden="true">refresh</span>
                                     </button>
-                                    <input id="login_captcha" name="captcha" type="text" inputmode="numeric" required placeholder="Enter answer" autocomplete="off">
+                                    <input id="login_captcha" name="captcha" type="text" maxlength="6" required placeholder="Enter 5-char code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
                                 </div>
                                 <span class="field-hint">Captcha expires every 3 minutes.</span>
                             </div>
@@ -223,11 +224,13 @@
                             <div class="field">
                                 <label for="reg_captcha">Security Captcha <span class="req">*</span></label>
                                 <div class="captcha-row">
-                                    <span class="captcha-badge" id="regCaptchaQuestion">Loading...</span>
-                                    <button type="button" class="pw-icon-btn" id="refreshRegCaptchaBtn" title="Refresh captcha" aria-label="Refresh captcha">
+                                    <div class="captcha-img-wrap">
+                                        <img id="regCaptchaImg" class="captcha-img" src="api/captcha_img.php?form=register" alt="Create account security captcha" width="156" height="46">
+                                    </div>
+                                    <button type="button" class="pw-ext-btn" id="refreshRegCaptchaBtn" title="Refresh captcha" aria-label="Refresh captcha">
                                         <span class="material-symbols-rounded" aria-hidden="true">refresh</span>
                                     </button>
-                                    <input id="reg_captcha" name="captcha" type="text" inputmode="numeric" required placeholder="Enter answer" autocomplete="off">
+                                    <input id="reg_captcha" name="captcha" type="text" maxlength="6" required placeholder="Enter 5-char code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
                                 </div>
                                 <span class="field-hint">Captcha expires every 3 minutes.</span>
                             </div>
@@ -565,8 +568,8 @@
     var modalError = document.getElementById('modalError');
     var modalSuccess = document.getElementById('modalSuccess');
 
-    var captchaQuestion = document.getElementById('captchaQuestion');
-    var regCaptchaQuestion = document.getElementById('regCaptchaQuestion');
+    var loginCaptchaImg = document.getElementById('loginCaptchaImg');
+    var regCaptchaImg = document.getElementById('regCaptchaImg');
     var refreshCaptchaBtn = document.getElementById('refreshCaptchaBtn');
     var refreshRegCaptchaBtn = document.getElementById('refreshRegCaptchaBtn');
     var sendOtpBtn = document.getElementById('sendOtpBtn');
@@ -627,11 +630,11 @@
 
     /* Live green border validation */
     loginEmail.addEventListener('input', function () { setValidState(loginEmail, emailRe.test(loginEmail.value.trim())); });
-    loginCaptcha.addEventListener('input', function () { setValidState(loginCaptcha, /^\d+$/.test(loginCaptcha.value.trim())); });
+    loginCaptcha.addEventListener('input', function () { setValidState(loginCaptcha, /^[A-Za-z0-9]{5}$/.test(loginCaptcha.value.trim())); });
     regName.addEventListener('input', function () { setValidState(regName, regName.value.trim().length >= 2); });
     regEmail.addEventListener('input', function () { setValidState(regEmail, emailRe.test(regEmail.value.trim())); });
     regOtp.addEventListener('input', function () { setValidState(regOtp, /^\d{6}$/.test(regOtp.value.trim())); });
-    regCaptcha.addEventListener('input', function () { setValidState(regCaptcha, /^\d+$/.test(regCaptcha.value.trim())); });
+    regCaptcha.addEventListener('input', function () { setValidState(regCaptcha, /^[A-Za-z0-9]{5}$/.test(regCaptcha.value.trim())); });
     forgotLinkEmail.addEventListener('input', function () { setValidState(forgotLinkEmail, emailRe.test(forgotLinkEmail.value.trim())); });
     forgotCodeEmail.addEventListener('input', function () { setValidState(forgotCodeEmail, emailRe.test(forgotCodeEmail.value.trim())); });
     forgotCodeInput.addEventListener('input', function () { setValidState(forgotCodeInput, /^\d{6}$/.test(forgotCodeInput.value.trim())); });
@@ -873,20 +876,16 @@
         captchaTimers[form] = setTimeout(function () { loadCaptcha(form); }, (seconds || 180) * 1000);
     }
     function loadCaptcha(form) {
-        var target = (form === 'register') ? regCaptchaQuestion : captchaQuestion;
-        var input  = (form === 'register') ? regCaptcha : loginCaptcha;
-        fetch('api/auth.php?action=captcha&form=' + encodeURIComponent(form), { credentials: 'same-origin' })
-            .then(function (r) { return r.json(); })
-            .then(function (d) {
-                if (d && d.captcha_question && target) {
-                    target.textContent = d.captcha_question;
-                    if (input) { input.value = ''; setValidState(input, false); }
-                    scheduleCaptchaRefresh(form, d.expires_in || 180);
-                }
-            })
-            .catch(function () {
-                if (target) target.textContent = (form === 'register') ? '5 + 6 = ?' : '3 + 4 = ?';
-            });
+        var imgEl = (form === 'register') ? regCaptchaImg : loginCaptchaImg;
+        var input = (form === 'register') ? regCaptcha : loginCaptcha;
+        if (imgEl) {
+            imgEl.src = 'api/captcha_img.php?form=' + encodeURIComponent(form) + '&t=' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        }
+        if (input) {
+            input.value = '';
+            setValidState(input, false);
+        }
+        scheduleCaptchaRefresh(form, 180);
     }
     refreshCaptchaBtn.addEventListener('click', function () { loadCaptcha('login'); });
     if (refreshRegCaptchaBtn) refreshRegCaptchaBtn.addEventListener('click', function () { loadCaptcha('register'); });
@@ -993,7 +992,7 @@
         fetch('api/auth.php', { method: 'POST', body: new FormData(resetLinkForm), credentials: 'same-origin' })
             .then(function (r) { return r.json().catch(function () { throw new Error('Password reset requires Hostinger PHP/MySQL hosting.'); }); })
             .then(function (d) {
-                if (d.login_captcha_question) captchaQuestion.textContent = d.login_captcha_question;
+                if (d.refresh_captcha) loadCaptcha('login');
                 if (d.success) {
                     if (window.history && window.history.replaceState) {
                         window.history.replaceState({}, document.title, location.pathname);
@@ -1170,15 +1169,8 @@
         fetch('api/auth.php', { method: 'POST', body: new FormData(form), credentials: 'same-origin' })
             .then(function (r) { return r.json().catch(function () { throw new Error('Portal login requires Hostinger PHP/MySQL hosting.'); }); })
             .then(function (data) {
-                if (data.login_captcha_question) {
-                    captchaQuestion.textContent = data.login_captcha_question;
-                    loginCaptcha.value = ''; setValidState(loginCaptcha, false);
-                    scheduleCaptchaRefresh('login', 180);
-                }
-                if (data.register_captcha_question) {
-                    regCaptchaQuestion.textContent = data.register_captcha_question;
-                    regCaptcha.value = ''; setValidState(regCaptcha, false);
-                    scheduleCaptchaRefresh('register', 180);
+                if (data.refresh_captcha) {
+                    loadCaptcha(form === registerForm ? 'register' : 'login');
                 }
                 if (data.success && data.user) {
                     loadDashboard(data.user, Boolean(data.show_password_prompt));
@@ -1200,9 +1192,9 @@
         fd.append('csrf_token', document.querySelector('.csrf-field').value);
         fetch('api/auth.php', { method: 'POST', body: fd, credentials: 'same-origin' })
             .then(function (r) { return r.json().catch(function () { return {}; }); })
-            .then(function (d) {
-                if (d.login_captcha_question) captchaQuestion.textContent = d.login_captcha_question;
-                if (d.register_captcha_question) regCaptchaQuestion.textContent = d.register_captcha_question;
+            .then(function () {
+                loadCaptcha('login');
+                setTimeout(function () { loadCaptcha('register'); }, 150);
             })
             .finally(function () {
                 dashView.style.display = 'none';
@@ -1222,14 +1214,10 @@
         .then(function (data) {
             if (data.csrf_token) setCsrf(data.csrf_token);
             var ttl = data.captcha_expires_in || 180;
-            if (data.login_captcha_question) {
-                captchaQuestion.textContent = data.login_captcha_question;
-                scheduleCaptchaRefresh('login', ttl);
-            }
-            if (data.register_captcha_question) {
-                regCaptchaQuestion.textContent = data.register_captcha_question;
-                scheduleCaptchaRefresh('register', ttl);
-            }
+            loadCaptcha('login');
+            setTimeout(function () { loadCaptcha('register'); }, 180);
+            scheduleCaptchaRefresh('login', ttl);
+            scheduleCaptchaRefresh('register', ttl);
             if (urlToken && urlEmail) {
                 resetTokenHidden.value = urlToken;
                 resetEmailHidden.value = urlEmail;
@@ -1244,8 +1232,8 @@
             }
         })
         .catch(function () {
-            captchaQuestion.textContent = '3 + 4 = ?';
-            regCaptchaQuestion.textContent = '5 + 6 = ?';
+            loadCaptcha('login');
+            setTimeout(function () { loadCaptcha('register'); }, 180);
             if (urlToken && urlEmail) {
                 resetTokenHidden.value = urlToken;
                 resetEmailHidden.value = urlEmail;
