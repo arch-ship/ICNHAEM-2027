@@ -6,6 +6,46 @@ require_once __DIR__ . '/mailer.php';
 sendSecurityHeaders(false);
 $csrfToken = startSecureSession('Lax', 3600);
 
+function ensureRegistrationsTable(PDO $pdo): void
+{
+    static $ready = false;
+    if ($ready) return;
+    $pdo->exec("CREATE TABLE IF NOT EXISTS registrations (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        user_id INT DEFAULT NULL,
+        reg_temp_id VARCHAR(50) DEFAULT NULL,
+        reg_full_id VARCHAR(50) DEFAULT NULL,
+        full_name VARCHAR(255) NOT NULL,
+        gender VARCHAR(30) NOT NULL,
+        email VARCHAR(255) NOT NULL,
+        mobile VARCHAR(60) NOT NULL,
+        designation VARCHAR(255) DEFAULT NULL,
+        department VARCHAR(255) DEFAULT NULL,
+        institute VARCHAR(255) NOT NULL,
+        address TEXT DEFAULT NULL,
+        country VARCHAR(100) NOT NULL,
+        participation_type VARCHAR(50) NOT NULL,
+        themes TEXT DEFAULT NULL,
+        publish_journal VARCHAR(255) DEFAULT NULL,
+        abstract_id VARCHAR(50) DEFAULT NULL,
+        fee_category VARCHAR(100) NOT NULL,
+        fee_paid VARCHAR(50) NOT NULL,
+        currency VARCHAR(10) DEFAULT NULL,
+        payment_date DATE DEFAULT NULL,
+        transaction_id VARCHAR(255) DEFAULT NULL,
+        payment_proof VARCHAR(255) DEFAULT NULL,
+        student_doc VARCHAR(255) DEFAULT NULL,
+        status ENUM('pending','confirmed','rejected') NOT NULL DEFAULT 'pending',
+        agreed TINYINT(1) NOT NULL DEFAULT 0,
+        INDEX idx_registrations_email (email),
+        INDEX idx_registrations_user (user_id)
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+    try { $pdo->exec("ALTER TABLE registrations ADD COLUMN user_id INT DEFAULT NULL AFTER created_at"); } catch (Throwable $e) {}
+    try { $pdo->exec("ALTER TABLE registrations ADD COLUMN status ENUM('pending','confirmed','rejected') NOT NULL DEFAULT 'pending'"); } catch (Throwable $e) {}
+    $ready = true;
+}
+
 /** Store an uploaded JPG/PNG/PDF using the detected MIME type, never the client's name. */
 function handleUpload(string $key, string $prefix, array &$errors, string $customName = ''): string
 {
@@ -43,7 +83,6 @@ function handleUpload(string $key, string $prefix, array &$errors, string $custo
 
 function generateRegTempId(PDO $pdo): string
 {
-    // ICNHAEM-REG- is 12 characters, so the sequence starts at position 13.
     $stmt = $pdo->query("SELECT MAX(CAST(SUBSTRING(reg_temp_id, 13) AS UNSIGNED)) AS max_num FROM registrations");
     $row = $stmt->fetch();
     return 'ICNHAEM-REG-' . str_pad((int)($row['max_num'] ?? 0) + 1, 4, '0', STR_PAD_LEFT);
@@ -52,7 +91,7 @@ function generateRegTempId(PDO $pdo): string
 function fail(array $errors, int $code = 400): void
 {
     http_response_code($code);
-    header('Content-Type: application/json');
+    header('Content-Type: application/json; charset=UTF-8');
     echo json_encode([
         'success' => false,
         'error'   => implode(' ', $errors),
@@ -61,17 +100,15 @@ function fail(array $errors, int $code = 400): void
     exit;
 }
 
-
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['csrf'])) {
-    header('Content-Type: application/json');
-    header('Cache-Control: no-store');
+    header('Content-Type: application/json; charset=UTF-8');
     echo json_encode(['csrf_token' => $csrfToken]);
     exit;
 }
 
 /* ---------- Abstract ID lookup ---------- */
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['lookup_abstract'])) {
-    header('Content-Type: application/json');
+    header('Content-Type: application/json; charset=UTF-8');
     try {
         $id = trim((string)$_GET['lookup_abstract']);
         if ($id === '') {
@@ -86,7 +123,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['lookup_abstract'])) {
             exit;
         }
         $stmt = $pdo->prepare("SELECT temp_id, full_abstract_id, full_name, abstract_title, comm_author_name
-                               FROM abstracts WHERE temp_id = :id OR full_abstract_id = :id2 LIMIT 1");
+                               FROM abstracts WHERE UPPER(temp_id) = UPPER(:id) OR UPPER(full_abstract_id) = UPPER(:id2) LIMIT 1");
         $stmt->execute([':id' => $id, ':id2' => $id]);
         $row = $stmt->fetch();
         if ($row) {
@@ -113,24 +150,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!is_string($postedToken) || !hash_equals($_SESSION['csrf_token'] ?? '', $postedToken)) {
             fail(['Invalid or expired session. Please refresh the page and try again.'], 403);
         }
-        if (!empty($_POST['website'])) {
-            header('Content-Type: application/json');
-            echo json_encode(['success' => true]);
+        if (!empty($_POST['icnhaem_hp_trap'])) {
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode(['success' => true, 'reg_temp_id' => 'ICNHAEM-REG-0000']);
             exit;
         }
         $now = time();
-        $pdoCheck = getDB();
-        [$okRegUpload, $waitRegUpload] = rateLimitHit($pdoCheck, 'reg_upload_ip', getClientIp(), 5, 3600, 3600);
+        $pdo = getDB();
+        ensureRegistrationsTable($pdo);
+        restoreRememberSession($pdo);
+
+        [$okRegUpload, $waitRegUpload] = rateLimitHit($pdo, 'reg_upload_ip', getClientIp(), 5, 3600, 3600);
         if (!$okRegUpload) {
             fail(['Too many registration attempts from your network. Please wait ' . formatRetryWait($waitRegUpload) . '.'], 429);
         }
-        if (isset($_SESSION['last_submit']) && ($now - $_SESSION['last_submit']) < 30) {
-            fail(['Please wait a moment before submitting again.'], 429);
+        if (isset($_SESSION['last_submit']) && ($now - $_SESSION['last_submit']) < 20) {
+            fail(['Please wait a few seconds before submitting again.'], 429);
         }
 
         $fullName          = trim($_POST['full_name'] ?? '');
         $gender            = trim($_POST['gender'] ?? '');
-        $email             = trim($_POST['email'] ?? '');
+        $email             = strtolower(trim($_POST['email'] ?? ''));
         $mobile            = trim($_POST['mobile'] ?? '');
         $designation       = trim($_POST['designation'] ?? '');
         $department        = trim($_POST['department'] ?? '');
@@ -143,7 +183,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $abstractId        = trim($_POST['abstract_id'] ?? '');
         $feeCategory       = trim($_POST['fee_category'] ?? '');
         $feePaid           = trim($_POST['fee_paid'] ?? '');
-        $currency          = trim($_POST['currency'] ?? 'INR');
+        $currency          = strtoupper(trim($_POST['currency'] ?? 'INR'));
+        if (!in_array($currency, ['INR', 'USD'], true)) $currency = 'INR';
         $paymentDate       = trim($_POST['payment_date'] ?? '');
         $transactionId     = trim($_POST['transaction_id'] ?? '');
         $agreed            = isset($_POST['agreed']) ? 1 : 0;
@@ -160,10 +201,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors[] = 'Abstract ID is required when registering with publication.';
         }
         if ($feeCategory === '') $errors[] = 'Registration category is required.';
-        if ($feePaid === '' || !is_numeric($feePaid)) $errors[] = 'A valid fee amount is required.';
+        if ($feePaid === '' || !is_numeric($feePaid) || (float)$feePaid <= 0) $errors[] = 'A valid fee amount is required.';
         if ($paymentDate === '') $errors[] = 'Date of payment is required.';
         if ($transactionId === '') $errors[] = 'Payment transaction ID is required.';
         if (!$agreed) $errors[] = 'Please agree to the terms before submitting.';
+
+        // Prevent duplicate / reused Transaction IDs across non-rejected registrations
+        if ($transactionId !== '') {
+            $dupTxn = $pdo->prepare("SELECT reg_temp_id FROM registrations WHERE LOWER(TRIM(transaction_id)) = LOWER(:tx) AND status <> 'rejected' LIMIT 1");
+            $dupTxn->execute([':tx' => $transactionId]);
+            if ($dupTxn->fetch()) {
+                fail(['This Payment Transaction ID has already been submitted for another registration. Please double-check your payment reference or contact ' . SITE_EMAIL . '.'], 409);
+            }
+        }
 
         $noFile = function ($k) {
             return !isset($_FILES[$k]) || $_FILES[$k]['error'] === UPLOAD_ERR_NO_FILE;
@@ -180,18 +230,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($errors) fail($errors);
 
-        $pdo = getDB();
         $regTempId = generateRegTempId($pdo);
 
         $abstractTitle = '';
         if ($abstractId !== '') {
             try {
-                $absStmt = $pdo->prepare("SELECT abstract_title FROM abstracts WHERE temp_id = :id OR full_abstract_id = :id2 LIMIT 1");
+                $absStmt = $pdo->prepare("SELECT abstract_title FROM abstracts WHERE UPPER(temp_id) = UPPER(:id) OR UPPER(full_abstract_id) = UPPER(:id2) LIMIT 1");
                 $absStmt->execute([':id' => $abstractId, ':id2' => $abstractId]);
                 $abstractTitle = (string)($absStmt->fetchColumn() ?: '');
-            } catch (Throwable $e) {
-                // Lookup is optional; continue with the submitted ID.
-            }
+            } catch (Throwable $e) {}
+        }
+
+        // Link to user_id if logged in OR if an existing user matches this email
+        $linkedUid = !empty($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
+        if ($linkedUid === null) {
+            try {
+                $uFind = $pdo->prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(:em) LIMIT 1");
+                $uFind->execute([':em' => $email]);
+                $foundUid = $uFind->fetchColumn();
+                if ($foundUid) $linkedUid = (int)$foundUid;
+            } catch (Throwable $e) {}
         }
 
         $stmt = $pdo->prepare("INSERT INTO registrations
@@ -203,7 +261,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
              :participation_type, :themes, :publish_journal, :abstract_id, :fee_category, :fee_paid, :currency,
              :payment_date, :transaction_id, :payment_proof, :student_doc, :agreed)");
         $stmt->execute([
-            ':user_id' => !empty($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null,
+            ':user_id' => $linkedUid,
             ':reg_temp_id' => $regTempId,
             ':full_name' => $fullName,
             ':gender' => $gender,
@@ -229,8 +287,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
 
         $safeName = preg_replace('/[\r\n]+/', ' ', $fullName);
-        $subject = CONF_NAME . " Registration - $safeName";
-        $message = "NEW REGISTRATION — " . CONF_NAME . "\n\n";
+        $subject  = CONF_NAME . " Registration - $safeName";
+        $message  = "NEW REGISTRATION — " . CONF_NAME . "\n\n";
         $message .= "Registration ID:   $regTempId\n";
         $message .= "Name:              $fullName\n";
         $message .= "Gender:            $gender\n";
@@ -253,26 +311,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $message .= "Student proof:     " . ($studentDoc ?: 'N/A') . "\n";
         $message .= "Submitted:         " . date('Y-m-d H:i:s') . "\n";
 
-        $headers = 'From: ' . SITE_EMAIL . "\r\n" .
-                   'Reply-To: ' . SITE_EMAIL . "\r\n" .
-                   "Content-Type: text/plain; charset=utf-8\r\n";
         foreach (NOTIFY_EMAILS as $notifyEmail) {
             sendConferenceMail($notifyEmail, $subject, $message, $email);
         }
 
-        $confirmSubject = CONF_NAME . ": Registration Received - $regTempId";
-        $confirmMessage = "Dear $safeName,\n\nThank you for registering for " . CONF_FULL_NAME . " (" . CONF_NAME . ").\n\n";
-        $confirmMessage .= "Your temporary registration ID is: $regTempId\n";
-        $confirmMessage .= "Please quote this ID in all future correspondence. We will review your payment details and share confirmation separately.\n\n";
-        if ($abstractId !== '') $confirmMessage .= "Abstract ID: $abstractId\n";
-        $confirmMessage .= "Fee paid: $currency $feePaid\nTransaction ID: $transactionId\n\n";
-        $confirmMessage .= "Conference: " . CONF_DATES . "\nVenue: " . CONF_VENUE . "\n\n";
-        $confirmMessage .= "Best regards,\n" . CONF_NAME . " Organising Committee\n" . SITE_EMAIL . "\n";
-        sendConferenceMail($email, $confirmSubject, $confirmMessage);
+        // Modern HTML Confirmation Email to Participant
+        $confirmSubject = '[' . CONF_NAME . "] Registration Received — $regTempId";
+        $absLine = ($abstractId !== '') ? '<strong>Abstract ID:</strong> ' . htmlspecialchars($abstractId, ENT_QUOTES, 'UTF-8') . '<br>' : '';
+        $inner = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Dear <strong>' . htmlspecialchars($safeName, ENT_QUOTES, 'UTF-8') . '</strong>,</p>'
+               . '<p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#24292f;">Thank you for registering for <strong>' . htmlspecialchars(CONF_FULL_NAME, ENT_QUOTES, 'UTF-8') . ' (' . CONF_NAME . ')</strong>.</p>'
+               . '<div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:14px 16px;margin:16px 0;font-size:13px;line-height:1.75;color:#24292f;">'
+               . '<strong>Registration ID:</strong> <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;color:#7A1216;font-weight:800;">' . htmlspecialchars($regTempId, ENT_QUOTES, 'UTF-8') . '</span><br>'
+               . '<strong>Status:</strong> <span style="display:inline-block;background:#FFFBEB;color:#92400E;border:1px solid #FDE68A;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">UNDER VERIFICATION</span><br>'
+               . $absLine
+               . '<strong>Category:</strong> ' . htmlspecialchars($feeCategory, ENT_QUOTES, 'UTF-8') . '<br>'
+               . '<strong>Fee Paid:</strong> ' . htmlspecialchars($currency . ' ' . $feePaid, ENT_QUOTES, 'UTF-8') . '<br>'
+               . '<strong>Transaction ID:</strong> ' . htmlspecialchars($transactionId, ENT_QUOTES, 'UTF-8') . '<br>'
+               . '<strong>Conference Dates:</strong> ' . htmlspecialchars(CONF_DATES, ENT_QUOTES, 'UTF-8') . '<br>'
+               . '<strong>Venue:</strong> ' . htmlspecialchars(CONF_VENUE, ENT_QUOTES, 'UTF-8') . '</div>'
+               . '<p style="margin:0 0 18px;font-size:13px;line-height:1.6;color:#57606a;">Our organizing desk will verify your payment receipt and send your final confirmation e-mail shortly.</p>'
+               . '<div style="text-align:center;margin:20px 0 6px;">'
+               . '<a href="https://icnhaem2027.com/portal" style="display:inline-block;background:#7A1216;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:10px 22px;border-radius:6px;">Track Status on Portal</a>'
+               . '</div>';
 
+        sendConferenceMail($email, $confirmSubject, buildModernEmailHtml('Registration Received', $inner), '', true);
+
+        registerDeviceToken($pdo, $email, $linkedUid);
         $_SESSION['last_submit'] = $now;
-        header('Content-Type: application/json');
-        echo json_encode(['success' => true, 'reg_temp_id' => $regTempId]);
+
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode([
+            'success'     => true,
+            'reg_temp_id' => $regTempId,
+            'message'     => "Thank you for registering! Your temporary Registration ID ($regTempId) has been mailed to you.",
+        ]);
         exit;
     } catch (Throwable $ex) {
         error_log('ICNHAEM registration error: ' . $ex->getMessage());
@@ -280,6 +352,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    header('Location: ../registration.html', true, 302);
+    header('Location: ../registration', true, 302);
     exit;
 }
