@@ -1,7 +1,15 @@
+DirectoryIndex index.html index.php
+ErrorDocument 404 /404.html
+
 # Block sensitive files anywhere
 <FilesMatch "\.(sql|md|log|txt|env|bak|ini)$">
   Require all denied
 </FilesMatch>
+
+# Allow public robots.txt
+<Files "robots.txt">
+  Require all granted
+</Files>
 
 # Block direct HTTP access to internal PHP configuration & helper files
 <FilesMatch "^(config(\.local)?|mailer|security)\.php$">
@@ -22,20 +30,43 @@ AddType application/msword .doc
   </IfModule>
 </FilesMatch>
 
-# Block direct HTTP access to uploads/ and PHP execution in static dirs
 RewriteEngine On
+
+# Block direct HTTP access to uploads/ and PHP execution in static dirs
 RewriteRule ^uploads/ - [F,L]
 RewriteRule ^assets/files/.*\.(php|php[0-9]?|phtml|phar|pht)$ - [F,L]
+
+# Clean URLs: Redirect /index.html or /index.php -> /
+RewriteCond %{THE_REQUEST} \s/+index\.(html|php)[\s?] [NC]
+RewriteRule ^index\.(html|php)$ / [R=301,L]
+
+# Clean URLs: Remove trailing slash on non-directories (/about/ -> /about)
+RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_URI} !^/api/ [NC]
+RewriteRule ^([a-z0-9_-]+)/$ /$1 [R=301,L]
+
+# Clean URLs: Redirect /page.html -> /page (GET/HEAD only, preserves query strings)
+RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
+RewriteCond %{THE_REQUEST} \s/+([a-z0-9_-]+)\.html[\s?] [NC]
+RewriteRule ^([a-z0-9_-]+)\.html$ /$1 [R=301,L,QSA]
+
+# Clean URLs: Internally serve /page -> /page.html
+RewriteCond %{REQUEST_URI} !^/api/ [NC]
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^([a-z0-9_-]+)$ $1.html [L]
 
 # Disable directory listing
 Options -Indexes
 
-# Enable GZIP compression (PageSpeed boost)
+# Enable GZIP compression
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/json image/svg+xml
 </IfModule>
 
-# Browser caching for static assets (PageSpeed boost)
+# Browser caching for static assets
 <IfModule mod_expires.c>
   ExpiresActive On
   ExpiresByType image/jpeg "access plus 1 year"
