@@ -47,12 +47,17 @@
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
-    /* ---------- Active navigation state ---------- */
-    var current = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-    if (current === '') current = 'index.html';
+    /* ---------- Active navigation state (Supports clean URLs /about and .html URLs) ---------- */
+    function normalizeRoute(path) {
+        var clean = String(path || '').split('?')[0].split('#')[0].replace(/\/+$|^\/+/g, '').toLowerCase();
+        if (clean === '' || clean === 'index' || clean === 'index.html' || clean === 'index.php') return 'home';
+        return clean.replace(/\.html$/, '');
+    }
+    var currentRoute = normalizeRoute(location.pathname);
     document.querySelectorAll('.nav-link, .mobile-nav a').forEach(function (link) {
-        var target = (link.getAttribute('href') || '').split('/').pop().split('?')[0].toLowerCase();
-        if (target === current) link.classList.add('active');
+        if (link.classList.contains('mobile-cta')) return;
+        var targetRoute = normalizeRoute(link.getAttribute('href') || '');
+        link.classList.toggle('active', targetRoute === currentRoute);
     });
 
     /* ---------- Countdown to 18 March 2027 ---------- */
@@ -175,7 +180,7 @@
 
     /* ---------- Site-Wide Abstract Accepted Notification Banner (Works Logged-In OR Logged-Out via Device Token) ---------- */
     (function checkAcceptedNotice() {
-        fetch('api/notifications.php', { credentials: 'same-origin' })
+        fetch('api/notifications.php?t=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
             .then(function (r) { return r.json(); })
             .then(function (data) {
                 if (!data || !data.has_accepted || !data.accepted_abstracts || !data.accepted_abstracts.length) {
@@ -217,7 +222,7 @@
                 actions.className = 'accept-notify-actions';
 
                 var regLink = document.createElement('a');
-                regLink.href = 'registration.html';
+                regLink.href = '/registration';
                 regLink.className = 'btn btn-gold btn-small';
                 regLink.textContent = 'Complete Registration';
 
