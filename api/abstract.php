@@ -4,398 +4,290 @@ require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/mailer.php';
 
 sendSecurityHeaders(false);
-$csrf    = startSecureSession('Strict', 1800); // 30-min idle timeout for Admin Panel
-$isAdmin = !empty($_SESSION['is_admin']);
-$loginError = '';
-$ip = getClientIp();
+$csrfToken = startSecureSession('Lax', 3600);
 
-/* Handle Admin Logout */
-if (isset($_GET['logout'])) {
-    unset($_SESSION['is_admin']);
-    session_regenerate_id(true);
-    header('Location: admin.php');
+function ensureAbstractsTable(PDO $pdo): void
+{
+    static $ready = false;
+    if ($ready) return;
+    $pdo->exec("CREATE TABLE IF NOT EXISTS abstracts (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        user_id INT DEFAULT NULL,
+        temp_id VARCHAR(50) NOT NULL UNIQUE,
+        full_abstract_id VARCHAR(50) DEFAULT NULL,
+        full_name VARCHAR(255) NOT NULL,
+        gender VARCHAR(30) NOT NULL,
+        email VARCHAR(255) NOT NULL,
+        mobile VARCHAR(60) NOT NULL,
+        designation VARCHAR(255) DEFAULT NULL,
+        department VARCHAR(255) DEFAULT NULL,
+        institute VARCHAR(255) NOT NULL,
+        address TEXT DEFAULT NULL,
+        country VARCHAR(100) NOT NULL,
+        abstract_title TEXT NOT NULL,
+        abstract_file VARCHAR(255) NOT NULL,
+        comm_author_name VARCHAR(255) DEFAULT NULL,
+        comm_author_email VARCHAR(255) DEFAULT NULL,
+        comm_author_affiliation TEXT DEFAULT NULL,
+        presentation_preference VARCHAR(100) DEFAULT NULL,
+        status ENUM('pending','accepted','rejected') NOT NULL DEFAULT 'pending',
+        agreed TINYINT(1) NOT NULL DEFAULT 0,
+        INDEX idx_abstracts_email (email),
+        INDEX idx_abstracts_user (user_id)
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+    try { $pdo->exec("ALTER TABLE abstracts ADD COLUMN user_id INT DEFAULT NULL AFTER created_at"); } catch (Throwable $e) {}
+    try { $pdo->exec("ALTER TABLE abstracts ADD COLUMN full_abstract_id VARCHAR(50) DEFAULT NULL AFTER temp_id"); } catch (Throwable $e) {}
+    try { $pdo->exec("ALTER TABLE abstracts ADD COLUMN status ENUM('pending','accepted','rejected') NOT NULL DEFAULT 'pending'"); } catch (Throwable $e) {}
+    $ready = true;
+}
+
+/** Validate and store the uploaded abstract; returns the stored filename or ''. */
+function handleAbstractUpload(string $key, array &$errors): string
+{
+    $allowed = [
+        'application/msword' => 'doc',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+    ];
+    if (!isset($_FILES[$key]) || $_FILES[$key]['error'] !== UPLOAD_ERR_OK) {
+        return '';
+    }
+    $file = $_FILES[$key];
+    if ($file['size'] > 10 * 1024 * 1024) {
+        $errors[] = 'Abstract file must be under 10 MB.';
+        return '';
+    }
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $finfo->file($file['tmp_name']);
+    if (!isset($allowed[$mime])) {
+        $errors[] = 'Abstract must be a Word document (.doc or .docx).';
+        return '';
+    }
+    $sig = @file_get_contents($file['tmp_name'], false, null, 0, 4);
+    if ($allowed[$mime] === 'docx' && substr((string)$sig, 0, 2) !== 'PK') {
+        $errors[] = 'Invalid .docx document file.';
+        return '';
+    }
+    if ($allowed[$mime] === 'doc' && $sig !== "\xD0\xCF\x11\xE0") {
+        $errors[] = 'Invalid .doc document file.';
+        return '';
+    }
+    if (!is_dir(ABSTRACT_UPLOAD_DIR) && !mkdir(ABSTRACT_UPLOAD_DIR, 0755, true) && !is_dir(ABSTRACT_UPLOAD_DIR)) {
+        $errors[] = 'The server could not store the upload. Please try again later.';
+        return '';
+    }
+    $name = 'abstract_' . time() . '_' . bin2hex(random_bytes(8)) . '.' . $allowed[$mime];
+    if (!move_uploaded_file($file['tmp_name'], ABSTRACT_UPLOAD_DIR . $name)) {
+        $errors[] = 'The server could not store the upload. Please try again later.';
+        return '';
+    }
+    return $name;
+}
+
+function generateTempId(PDO $pdo): string
+{
+    $stmt = $pdo->query("SELECT MAX(CAST(SUBSTRING(temp_id, 13) AS UNSIGNED)) AS max_num FROM abstracts");
+    $row = $stmt->fetch();
+    return 'ICNHAEM-ABS-' . str_pad((int)($row['max_num'] ?? 0) + 1, 4, '0', STR_PAD_LEFT);
+}
+
+function fail(array $errors, int $code = 400): void
+{
+    http_response_code($code);
+    header('Content-Type: application/json; charset=UTF-8');
+    echo json_encode([
+        'success' => false,
+        'error'   => implode(' ', $errors),
+        'errors'  => $errors,
+    ]);
     exit;
 }
 
-/* Handle Admin Login (CSRF + DB Brute-Force Lockout + Image Captcha + Hash-Ready Password Check) */
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['admin_action'] ?? '') === 'login') {
-    $postedCsrf = (string)($_POST['csrf_token'] ?? '');
-    $u = trim((string)($_POST['username'] ?? ''));
-    $p = (string)($_POST['password'] ?? '');
-    $cap = trim((string)($_POST['captcha'] ?? ''));
-
-    $blocked = false;
-    $waitSec = 0;
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $errors = [];
     try {
-        $pdoRl = getDB();
-        [$blocked, $waitSec] = rateLimitIsBlocked($pdoRl, 'admin_login_ip', $ip);
-    } catch (Throwable $e) {
-        // Proceed if DB not yet initialized
-    }
-
-    if ($blocked) {
-        $loginError = 'Too many failed admin login attempts. Locked for ' . formatRetryWait($waitSec) . '.';
-    } elseif (!hash_equals($csrf, $postedCsrf)) {
-        $loginError = 'Invalid or expired session. Please refresh and try again.';
-    } else {
-        [$capOk, $capErr] = verifyImageCaptcha('admin', $cap);
-        if (!$capOk) {
-            $loginError = $capErr;
-        } elseif (hash_equals(ADMIN_USER, $u) && verifyAdminPassword($p)) {
-            try { rateLimitClear(getDB(), 'admin_login_ip', $ip); } catch (Throwable $e) {}
-            session_regenerate_id(true);
-            $_SESSION['is_admin'] = true;
-            header('Location: admin.php');
-            exit;
-        } else {
-            try { rateLimitHit(getDB(), 'admin_login_ip', $ip, 5, 900, 900); } catch (Throwable $e) {}
-            $loginError = 'Invalid admin username or password.';
+        $postedToken = $_POST['csrf_token'] ?? '';
+        if (!is_string($postedToken) || !hash_equals($_SESSION['csrf_token'] ?? '', $postedToken)) {
+            fail(['Invalid or expired session. Please refresh the page and try again.'], 403);
         }
-    }
-}
-
-/* Protected Admin Actions */
-if ($isAdmin) {
-    /* Secure file download (uploads/ is blocked publicly via uploads/.htaccess) */
-    if (isset($_GET['download'], $_GET['file'])) {
-        $type = $_GET['download'];
-        $file = basename((string)$_GET['file']);
-        $dir = ($type === 'abstract') ? ABSTRACT_UPLOAD_DIR : UPLOAD_DIR;
-        $path = $dir . $file;
-        if ($file !== '' && is_file($path)) {
-            $mime = mime_content_type($path) ?: 'application/octet-stream';
-            header('Content-Type: ' . $mime);
-            header('Content-Disposition: attachment; filename="' . $file . '"');
-            header('Content-Length: ' . filesize($path));
-            readfile($path);
+        // Autofill-safe honeypot
+        if (!empty($_POST['icnhaem_hp_trap'])) {
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode(['success' => true, 'temp_id' => 'ICNHAEM-ABS-0000']);
             exit;
         }
-        http_response_code(404);
-        exit('File not found.');
-    }
-
-    /* CSV Export */
-    if (isset($_GET['export'])) {
+        $now = time();
         $pdo = getDB();
-        $which = $_GET['export'] === 'registrations' ? 'registrations' : 'abstracts';
-        header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="icnhaem2027_' . $which . '_' . date('Ymd') . '.csv"');
-        $out = fopen('php://output', 'w');
-        $rows = $pdo->query("SELECT * FROM $which ORDER BY created_at DESC")->fetchAll();
-        if ($rows) {
-            fputcsv($out, array_keys($rows[0]));
-            foreach ($rows as $r) fputcsv($out, $r);
+        ensureAbstractsTable($pdo);
+        restoreRememberSession($pdo);
+
+        [$okUpload, $waitUpload] = rateLimitHit($pdo, 'abstract_upload_ip', getClientIp(), 5, 3600, 3600);
+        if (!$okUpload) {
+            fail(['Too many abstract submissions from your network. Please wait ' . formatRetryWait($waitUpload) . '.'], 429);
         }
-        fclose($out);
+        if (isset($_SESSION['last_submit']) && ($now - $_SESSION['last_submit']) < 20) {
+            fail(['Please wait a few seconds before submitting another abstract.'], 429);
+        }
+
+        $fullName         = trim($_POST['full_name'] ?? '');
+        $gender           = trim($_POST['gender'] ?? '');
+        $email            = strtolower(trim($_POST['email'] ?? ''));
+        $mobile           = trim($_POST['mobile'] ?? '');
+        $designation      = trim($_POST['designation'] ?? '');
+        $department       = trim($_POST['department'] ?? '');
+        $institute        = trim($_POST['institute'] ?? '');
+        $address          = trim($_POST['address'] ?? '');
+        $country          = trim($_POST['country'] ?? '');
+        $abstractTitle    = trim($_POST['abstract_title'] ?? '');
+        $presentationPref = trim($_POST['presentation_preference'] ?? '');
+        $agreed           = isset($_POST['agreed']) ? 1 : 0;
+
+        $hasCommAuthor         = ($_POST['comm_author_check'] ?? '0') === '1';
+        $commAuthorName        = $hasCommAuthor ? trim($_POST['comm_author_name'] ?? '') : '';
+        $commAuthorEmail       = $hasCommAuthor ? strtolower(trim($_POST['comm_author_email'] ?? '')) : '';
+        $commAuthorAffiliation = $hasCommAuthor ? trim($_POST['comm_author_affiliation'] ?? '') : '';
+
+        if ($fullName === '') $errors[] = 'Full name is required.';
+        if ($gender === '') $errors[] = 'Gender is required.';
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'A valid e-mail address is required.';
+        if ($mobile === '') $errors[] = 'Mobile number is required.';
+        if ($institute === '') $errors[] = 'Institute / organisation is required.';
+        if ($country === '') $errors[] = 'Country is required.';
+        if ($abstractTitle === '') $errors[] = 'Abstract title is required.';
+        if ($presentationPref === '') $errors[] = 'Presentation preference is required.';
+        if ($hasCommAuthor) {
+            if ($commAuthorName === '') $errors[] = 'Corresponding author name is required.';
+            if ($commAuthorEmail === '' || !filter_var($commAuthorEmail, FILTER_VALIDATE_EMAIL)) $errors[] = 'A valid corresponding author e-mail is required.';
+            if ($commAuthorAffiliation === '') $errors[] = 'Corresponding author affiliation is required.';
+        }
+        if (!$agreed) $errors[] = 'Please agree to the terms before submitting.';
+
+        $abstractFile = handleAbstractUpload('abstract_file', $errors);
+        $noFile = !isset($_FILES['abstract_file']) || $_FILES['abstract_file']['error'] === UPLOAD_ERR_NO_FILE;
+        if ($abstractFile === '' && $noFile) {
+            $errors[] = 'An abstract Word document (.doc or .docx) is required.';
+        }
+
+        if ($errors) fail($errors);
+
+        $tempId = generateTempId($pdo);
+        $ext = pathinfo($abstractFile, PATHINFO_EXTENSION);
+        $newName = $tempId . '.' . $ext;
+        $oldPath = ABSTRACT_UPLOAD_DIR . $abstractFile;
+        if (file_exists($oldPath)) {
+            rename($oldPath, ABSTRACT_UPLOAD_DIR . $newName);
+            $abstractFile = $newName;
+        }
+
+        // Link to user_id if logged in OR if an existing user matches this email
+        $linkedUid = !empty($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
+        if ($linkedUid === null) {
+            try {
+                $uFind = $pdo->prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(:em) LIMIT 1");
+                $uFind->execute([':em' => $email]);
+                $foundUid = $uFind->fetchColumn();
+                if ($foundUid) $linkedUid = (int)$foundUid;
+            } catch (Throwable $e) {}
+        }
+
+        $stmt = $pdo->prepare("INSERT INTO abstracts
+            (user_id, temp_id, full_name, gender, email, mobile, designation, department, institute, address, country,
+             abstract_title, abstract_file, comm_author_name, comm_author_email, comm_author_affiliation,
+             presentation_preference, agreed)
+            VALUES
+            (:user_id, :temp_id, :full_name, :gender, :email, :mobile, :designation, :department, :institute, :address, :country,
+             :abstract_title, :abstract_file, :comm_author_name, :comm_author_email, :comm_author_affiliation,
+             :presentation_preference, :agreed)");
+        $stmt->execute([
+            ':user_id' => $linkedUid,
+            ':temp_id' => $tempId,
+            ':full_name' => $fullName,
+            ':gender' => $gender,
+            ':email' => $email,
+            ':mobile' => $mobile,
+            ':designation' => $designation ?: null,
+            ':department' => $department ?: null,
+            ':institute' => $institute,
+            ':address' => $address ?: null,
+            ':country' => $country,
+            ':abstract_title' => $abstractTitle,
+            ':abstract_file' => $abstractFile,
+            ':comm_author_name' => $commAuthorName ?: null,
+            ':comm_author_email' => $commAuthorEmail ?: null,
+            ':comm_author_affiliation' => $commAuthorAffiliation ?: null,
+            ':presentation_preference' => $presentationPref,
+            ':agreed' => $agreed,
+        ]);
+
+        $safeName = preg_replace('/[\r\n]+/', ' ', $fullName);
+        $subject  = CONF_NAME . " Abstract Submission - $tempId - $safeName";
+        $message  = "NEW ABSTRACT SUBMISSION — " . CONF_NAME . "\n\n";
+        $message .= "Abstract ID:       $tempId\n";
+        $message .= "Name:              $fullName\n";
+        $message .= "Gender:            $gender\n";
+        $message .= "E-mail:            $email\n";
+        $message .= "Mobile:            $mobile\n";
+        $message .= "Designation:       $designation\n";
+        $message .= "Department:        $department\n";
+        $message .= "Institute:         $institute\n";
+        $message .= "Address:           $address\n";
+        $message .= "Country:           $country\n";
+        $message .= "Title:             $abstractTitle\n";
+        $message .= "Presentation:      $presentationPref\n";
+        $message .= "File:              " . ($abstractFile ?: 'N/A') . "\n";
+        if ($hasCommAuthor) {
+            $message .= "Corresponding:     $commAuthorName ($commAuthorEmail), $commAuthorAffiliation\n";
+        }
+        $message .= "Submitted:         " . date('Y-m-d H:i:s') . "\n";
+
+        foreach (NOTIFY_EMAILS as $notifyEmail) {
+            sendConferenceMail($notifyEmail, $subject, $message, $email);
+        }
+
+        // Modern HTML Confirmation Email to Submitting Author
+        $confirmSubject = '[' . CONF_NAME . "] Abstract Received — $tempId";
+        $inner = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Dear <strong>' . htmlspecialchars($safeName, ENT_QUOTES, 'UTF-8') . '</strong>,</p>'
+               . '<p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#24292f;">Thank you for submitting your abstract to <strong>' . htmlspecialchars(CONF_FULL_NAME, ENT_QUOTES, 'UTF-8') . ' (' . CONF_NAME . ')</strong>.</p>'
+               . '<div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:14px 16px;margin:16px 0;font-size:13px;line-height:1.75;color:#24292f;">'
+               . '<strong>Abstract ID:</strong> <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;color:#7A1216;font-weight:800;">' . htmlspecialchars($tempId, ENT_QUOTES, 'UTF-8') . '</span><br>'
+               . '<strong>Status:</strong> <span style="display:inline-block;background:#FFFBEB;color:#92400E;border:1px solid #FDE68A;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;">PENDING REVIEW</span><br>'
+               . '<strong>Title:</strong> ' . htmlspecialchars($abstractTitle, ENT_QUOTES, 'UTF-8') . '<br>'
+               . '<strong>Presentation:</strong> ' . htmlspecialchars($presentationPref, ENT_QUOTES, 'UTF-8') . '<br>'
+               . '<strong>Conference Dates:</strong> ' . htmlspecialchars(CONF_DATES, ENT_QUOTES, 'UTF-8') . '<br>'
+               . '<strong>Venue:</strong> ' . htmlspecialchars(CONF_VENUE, ENT_QUOTES, 'UTF-8') . '</div>'
+               . '<p style="margin:0 0 18px;font-size:13px;line-height:1.6;color:#57606a;">Please save this Abstract ID — you can use it during registration and also to sign in to the Participant Portal to track review status.</p>'
+               . '<div style="text-align:center;margin:20px 0 6px;">'
+               . '<a href="https://icnhaem2027.com/portal" style="display:inline-block;background:#7A1216;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:10px 22px;border-radius:6px;">Track Status on Portal</a>'
+               . '</div>';
+
+        $confirmHtml = buildModernEmailHtml('Abstract Received', $inner);
+        sendConferenceMail($email, $confirmSubject, $confirmHtml, '', true);
+        if ($hasCommAuthor && $commAuthorEmail !== '' && $commAuthorEmail !== $email) {
+            sendConferenceMail($commAuthorEmail, $confirmSubject, $confirmHtml, '', true);
+        }
+
+        registerDeviceToken($pdo, $email, $linkedUid);
+        $_SESSION['last_submit'] = $now;
+
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode([
+            'success' => true,
+            'temp_id' => $tempId,
+            'message' => "Thank you for submitting your abstract! Your Abstract ID ($tempId) has been mailed to you.",
+        ]);
         exit;
-    }
-
-    /* Status Update */
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['admin_action'] ?? '') === 'update_status') {
-        if (!hash_equals($csrf, (string)($_POST['csrf_token'] ?? ''))) {
-            http_response_code(403);
-            exit('Invalid CSRF token');
-        }
-        $pdo = getDB();
-        $table = ($_POST['table'] ?? '') === 'registrations' ? 'registrations' : 'abstracts';
-        $id = (int)($_POST['id'] ?? 0);
-        $status = (string)($_POST['status'] ?? '');
-        $allowed = ($table === 'abstracts') ? ['pending', 'accepted', 'rejected'] : ['pending', 'confirmed', 'rejected'];
-        if ($id > 0 && in_array($status, $allowed, true)) {
-            $stmt = $pdo->prepare("UPDATE $table SET status = :st WHERE id = :id");
-            $stmt->execute([':st' => $status, ':id' => $id]);
-
-            if ($table === 'registrations' && $status === 'confirmed') {
-                $q = $pdo->prepare("SELECT full_name, email, reg_temp_id, fee_category, currency, fee_paid FROM registrations WHERE id = :id LIMIT 1");
-                $q->execute([':id' => $id]);
-                if ($row = $q->fetch()) {
-                    $sub = '[' . CONF_NAME . '] Registration Confirmed - ' . $row['reg_temp_id'];
-                    $inner = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Dear <strong>' . htmlspecialchars($row['full_name'], ENT_QUOTES, 'UTF-8') . '</strong>,</p>'
-                           . '<p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#24292f;">Your registration for <strong>' . htmlspecialchars(CONF_FULL_NAME, ENT_QUOTES, 'UTF-8') . ' (' . CONF_NAME . ')</strong> is now <strong>CONFIRMED</strong>.</p>'
-                           . '<div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:14px 16px;margin:16px 0;font-size:13px;line-height:1.7;">'
-                           . '<strong>Registration ID:</strong> ' . htmlspecialchars($row['reg_temp_id'], ENT_QUOTES, 'UTF-8') . '<br>'
-                           . '<strong>Category:</strong> ' . htmlspecialchars($row['fee_category'], ENT_QUOTES, 'UTF-8') . '<br>'
-                           . '<strong>Fee Verified:</strong> ' . htmlspecialchars($row['currency'] . ' ' . $row['fee_paid'], ENT_QUOTES, 'UTF-8') . '<br>'
-                           . '<strong>Dates:</strong> ' . htmlspecialchars(CONF_DATES, ENT_QUOTES, 'UTF-8') . '<br>'
-                           . '<strong>Venue:</strong> ' . htmlspecialchars(CONF_VENUE, ENT_QUOTES, 'UTF-8') . '</div>';
-                    sendConferenceMail($row['email'], $sub, buildModernEmailHtml('Registration Confirmed', $inner), '', true);
-                }
-            } elseif ($table === 'abstracts' && $status === 'accepted') {
-                $q = $pdo->prepare("SELECT full_name, email, temp_id, abstract_title FROM abstracts WHERE id = :id LIMIT 1");
-                $q->execute([':id' => $id]);
-                if ($row = $q->fetch()) {
-                    $sub = '[' . CONF_NAME . '] Abstract Accepted - ' . $row['temp_id'];
-                    $inner = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Dear <strong>' . htmlspecialchars($row['full_name'], ENT_QUOTES, 'UTF-8') . '</strong>,</p>'
-                           . '<p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#24292f;">Congratulations! Your abstract for <strong>' . CONF_NAME . '</strong> has been <strong>ACCEPTED</strong>.</p>'
-                           . '<div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:14px 16px;margin:16px 0;font-size:13px;line-height:1.7;">'
-                           . '<strong>Abstract ID:</strong> ' . htmlspecialchars($row['temp_id'], ENT_QUOTES, 'UTF-8') . '<br>'
-                           . '<strong>Title:</strong> ' . htmlspecialchars($row['abstract_title'], ENT_QUOTES, 'UTF-8') . '</div>'
-                           . '<div style="text-align:center;margin:20px 0 8px;">'
-                           . '<a href="https://icnhaem2027.com/registration.html" style="display:inline-block;background:#7A1216;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:10px 22px;border-radius:6px;">Complete Registration</a></div>';
-                    sendConferenceMail($row['email'], $sub, buildModernEmailHtml('Abstract Accepted', $inner), '', true);
-                }
-            }
-        }
-        header('Location: admin.php?tab=' . $table);
-        exit;
-    }
-}
-
-$activeTab = ($_GET['tab'] ?? 'abstracts') === 'registrations' ? 'registrations' : 'abstracts';
-$abstracts = [];
-$registrations = [];
-$dbError = '';
-if ($isAdmin) {
-    try {
-        $pdo = getDB();
-        $abstracts = $pdo->query("SELECT * FROM abstracts ORDER BY created_at DESC")->fetchAll();
-        $registrations = $pdo->query("SELECT * FROM registrations ORDER BY created_at DESC")->fetchAll();
     } catch (Throwable $ex) {
-        $dbError = 'Database connection failed. Please check DB credentials in config.local.php and import schema.sql.';
+        error_log('ICNHAEM abstract error: ' . $ex->getMessage());
+        fail(['A server error occurred. Please try again later or contact ' . SITE_EMAIL . '.'], 500);
     }
 }
-function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
-?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Panel | ICNHAEM-2027</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/css/style.css?v=4.0">
-</head>
-<body>
-<header class="site-header">
-    <div class="container header-inner">
-        <a href="../index.html" class="brand">
-            <img src="../assets/images/bhu-emblem.png" alt="BHU Logo" class="brand-logo-full">
-        </a>
-        <div style="display:flex; align-items:center; gap:10px;">
-            <a href="../index.html" class="btn btn-ghost btn-small">View Site</a>
-            <?php if ($isAdmin): ?>
-                <a href="admin.php?logout=1" class="btn btn-primary btn-small">Sign Out</a>
-            <?php endif; ?>
-        </div>
-    </div>
-</header>
 
-<main class="section">
-    <div class="container">
-        <?php if (!$isAdmin): ?>
-            <div class="auth-shell">
-                <div class="form-card">
-                    <span class="eyebrow">Organizing Committee</span>
-                    <h1 class="panel-title">Admin Panel Login</h1>
-                    <?php if ($loginError): ?>
-                        <div class="alert alert-error show"><?php echo h($loginError); ?></div>
-                    <?php endif; ?>
-                    <form method="POST">
-                        <input type="hidden" name="admin_action" value="login">
-                        <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
-                        <div class="form-grid" style="grid-template-columns:1fr;">
-                            <div class="field">
-                                <label for="admin_user">Username</label>
-                                <input id="admin_user" name="username" type="text" required autocomplete="username">
-                            </div>
-                            <div class="field">
-                                <label for="admin_pass_display">Password</label>
-                                <div class="pw-field-row">
-                                    <input id="admin_pass_display" type="text" required placeholder="Enter admin password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
-                                    <input id="admin_pass" name="password" type="hidden" value="">
-                                    <div class="pw-ext-actions">
-                                        <button type="button" class="pw-ext-btn" id="toggleAdminPw" title="Show/hide password" aria-label="Show or hide password">
-                                            <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="field">
-                                <label for="admin_captcha">Security Captcha</label>
-                                <div class="captcha-row">
-                                    <div class="captcha-img-wrap">
-                                        <img id="adminCaptchaImg" class="captcha-img" src="captcha_img.php?form=admin&amp;t=<?php echo time(); ?>" alt="Security captcha code" width="156" height="46">
-                                    </div>
-                                    <button type="button" class="pw-ext-btn" id="refreshAdminCaptcha" title="Refresh captcha" aria-label="Refresh captcha">
-                                        <span class="material-symbols-rounded" aria-hidden="true">refresh</span>
-                                    </button>
-                                    <input id="admin_captcha" name="captcha" type="text" maxlength="6" required placeholder="Enter code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
-                                </div>
-                                <span class="field-hint">Captcha expires every 3 minutes. Locked for 15 mins after 5 failed attempts.</span>
-                            </div>
-                        </div>
-                        <div class="form-footer">
-                            <button type="submit" class="btn btn-primary" style="width:100%;">Sign In to Admin</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        <?php else: ?>
-            <?php
-                $accCount = count(array_filter($abstracts, fn($a) => $a['status'] === 'accepted'));
-                $confCount = count(array_filter($registrations, fn($r) => $r['status'] === 'confirmed'));
-                $totalFees = array_sum(array_map(fn($r) => is_numeric($r['fee_paid']) ? (float)$r['fee_paid'] : 0, $registrations));
-            ?>
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:24px;">
-                <div>
-                    <span class="eyebrow">ICNHAEM-2027 Control Desk</span>
-                    <h1 class="section-title" style="margin:0;">Submissions &amp; Registrations</h1>
-                </div>
-                <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                    <a href="admin.php?export=abstracts" class="btn btn-ghost btn-small">Export Abstracts CSV</a>
-                    <a href="admin.php?export=registrations" class="btn btn-primary btn-small">Export Registrations CSV</a>
-                </div>
-            </div>
-
-            <?php if ($dbError): ?>
-                <div class="alert alert-error show"><?php echo h($dbError); ?></div>
-            <?php endif; ?>
-
-            <div class="stats" style="margin-bottom:26px;">
-                <div class="stat"><div class="stat-value"><?php echo count($abstracts); ?></div><div class="stat-label">Total Abstracts</div></div>
-                <div class="stat"><div class="stat-value"><?php echo $accCount; ?></div><div class="stat-label">Accepted Abstracts</div></div>
-                <div class="stat"><div class="stat-value"><?php echo count($registrations); ?></div><div class="stat-label">Total Registrations</div></div>
-                <div class="stat"><div class="stat-value"><?php echo $confCount; ?></div><div class="stat-label">Confirmed (₹<?php echo number_format($totalFees); ?>)</div></div>
-            </div>
-
-            <div class="committee-tabs" style="margin-bottom:18px;">
-                <a href="admin.php?tab=abstracts" class="tab-btn <?php echo $activeTab === 'abstracts' ? 'active' : ''; ?>">Abstracts (<?php echo count($abstracts); ?>)</a>
-                <a href="admin.php?tab=registrations" class="tab-btn <?php echo $activeTab === 'registrations' ? 'active' : ''; ?>">Registrations (<?php echo count($registrations); ?>)</a>
-            </div>
-
-            <?php if ($activeTab === 'abstracts'): ?>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr><th>ID</th><th>Author &amp; Institute</th><th>Title &amp; Preference</th><th>File</th><th>Status</th></tr>
-                        </thead>
-                        <tbody>
-                            <?php if (!$abstracts): ?>
-                                <tr><td colspan="5" style="text-align:center; color:var(--muted);">No abstracts submitted yet.</td></tr>
-                            <?php endif; ?>
-                            <?php foreach ($abstracts as $a): ?>
-                                <tr>
-                                    <td><strong><?php echo h($a['temp_id']); ?></strong><br><small style="color:var(--muted);"><?php echo h(substr($a['created_at'], 0, 10)); ?></small></td>
-                                    <td><strong><?php echo h($a['full_name']); ?></strong><br><small><?php echo h($a['email']); ?> · <?php echo h($a['mobile']); ?></small><br><small style="color:var(--muted);"><?php echo h($a['institute']); ?></small></td>
-                                    <td><?php echo h($a['abstract_title']); ?><br><small style="color:var(--muted);"><?php echo h($a['presentation_preference']); ?></small></td>
-                                    <td><?php if ($a['abstract_file']): ?><a href="admin.php?download=abstract&amp;file=<?php echo urlencode($a['abstract_file']); ?>" class="btn btn-ghost btn-small">Download</a><?php endif; ?></td>
-                                    <td>
-                                        <form method="POST" style="display:flex; gap:6px; align-items:center;">
-                                            <input type="hidden" name="admin_action" value="update_status">
-                                            <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
-                                            <input type="hidden" name="table" value="abstracts">
-                                            <input type="hidden" name="id" value="<?php echo (int)$a['id']; ?>">
-                                            <select name="status" onchange="this.form.submit()" style="padding:6px 8px; border-radius:7px; border:1px solid var(--line-strong);">
-                                                <option value="pending" <?php echo $a['status']==='pending'?'selected':''; ?>>Pending</option>
-                                                <option value="accepted" <?php echo $a['status']==='accepted'?'selected':''; ?>>Accepted</option>
-                                                <option value="rejected" <?php echo $a['status']==='rejected'?'selected':''; ?>>Rejected</option>
-                                            </select>
-                                        </form>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            <?php else: ?>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr><th>Reg ID</th><th>Participant</th><th>Category &amp; Payment</th><th>Proofs</th><th>Status</th></tr>
-                        </thead>
-                        <tbody>
-                            <?php if (!$registrations): ?>
-                                <tr><td colspan="5" style="text-align:center; color:var(--muted);">No registrations submitted yet.</td></tr>
-                            <?php endif; ?>
-                            <?php foreach ($registrations as $r): ?>
-                                <tr>
-                                    <td><strong><?php echo h($r['reg_temp_id']); ?></strong><br><small style="color:var(--muted);"><?php echo h(substr($r['created_at'], 0, 10)); ?></small></td>
-                                    <td><strong><?php echo h($r['full_name']); ?></strong><br><small><?php echo h($r['email']); ?> · <?php echo h($r['mobile']); ?></small><br><small style="color:var(--muted);"><?php echo h($r['institute']); ?></small></td>
-                                    <td><strong><?php echo h($r['fee_category']); ?></strong><br><small><?php echo h($r['currency'] . ' ' . $r['fee_paid']); ?> · Txn: <?php echo h($r['transaction_id']); ?></small><?php if ($r['abstract_id']): ?><br><small>Abs ID: <?php echo h($r['abstract_id']); ?></small><?php endif; ?></td>
-                                    <td style="display:flex; gap:6px; flex-wrap:wrap;">
-                                        <?php if ($r['payment_proof']): ?><a href="admin.php?download=registration&amp;file=<?php echo urlencode($r['payment_proof']); ?>" class="btn btn-ghost btn-small">Payment</a><?php endif; ?>
-                                        <?php if ($r['student_doc']): ?><a href="admin.php?download=registration&amp;file=<?php echo urlencode($r['student_doc']); ?>" class="btn btn-ghost btn-small">Student ID</a><?php endif; ?>
-                                    </td>
-                                    <td>
-                                        <form method="POST" style="display:flex; gap:6px; align-items:center;">
-                                            <input type="hidden" name="admin_action" value="update_status">
-                                            <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
-                                            <input type="hidden" name="table" value="registrations">
-                                            <input type="hidden" name="id" value="<?php echo (int)$r['id']; ?>">
-                                            <select name="status" onchange="this.form.submit()" style="padding:6px 8px; border-radius:7px; border:1px solid var(--line-strong);">
-                                                <option value="pending" <?php echo $r['status']==='pending'?'selected':''; ?>>Pending</option>
-                                                <option value="confirmed" <?php echo $r['status']==='confirmed'?'selected':''; ?>>Confirmed</option>
-                                                <option value="rejected" <?php echo $r['status']==='rejected'?'selected':''; ?>>Rejected</option>
-                                            </select>
-                                        </form>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            <?php endif; ?>
-        <?php endif; ?>
-    </div>
-</main>
-
-<script>
-(function () {
-    var disp = document.getElementById('admin_pass_display');
-    var hidden = document.getElementById('admin_pass');
-    var eye = document.getElementById('toggleAdminPw');
-    var capImg = document.getElementById('adminCaptchaImg');
-    var capBtn = document.getElementById('refreshAdminCaptcha');
-    var capInp = document.getElementById('admin_captcha');
-
-    if (capBtn && capImg) {
-        function refreshCap() {
-            capImg.src = 'captcha_img.php?form=admin&t=' + Date.now();
-            if (capInp) capInp.value = '';
-        }
-        capBtn.addEventListener('click', refreshCap);
-        setInterval(refreshCap, 180000);
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    if (isset($_GET['csrf'])) {
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode(['csrf_token' => $csrfToken]);
+        exit;
     }
-
-    if (!disp || !hidden) return;
-    var masked = true;
-    function render(pos) {
-        disp.value = masked ? '*'.repeat(hidden.value.length) : hidden.value;
-        if (eye) eye.querySelector('span').textContent = masked ? 'visibility' : 'visibility_off';
-        if (typeof pos === 'number' && document.activeElement === disp) {
-            try { disp.setSelectionRange(pos, pos); } catch (e) {}
-        }
-    }
-    function sync() {
-        if (!masked) { hidden.value = disp.value; return; }
-        var oldVal = hidden.value, dispVal = disp.value;
-        var rawPos = typeof disp.selectionStart === 'number' ? disp.selectionStart : dispVal.length;
-        var firstNon = -1, lastNon = -1;
-        for (var i = 0; i < dispVal.length; i++) {
-            if (dispVal.charAt(i) !== '*') { if (firstNon === -1) firstNon = i; lastNon = i; }
-        }
-        var nextVal = oldVal, newPos = rawPos;
-        if (firstNon === -1) {
-            var newLen = dispVal.length, oldLen = oldVal.length, pos = Math.max(0, Math.min(rawPos, newLen));
-            if (newLen === 0) { nextVal = ''; newPos = 0; }
-            else if (newLen < oldLen) { nextVal = oldVal.slice(0, pos) + oldVal.slice(pos + (oldLen - newLen)); newPos = pos; }
-            else if (newLen > oldLen) { var add = newLen - oldLen, ins = Math.max(0, pos - add); nextVal = oldVal.slice(0, ins) + '*'.repeat(add) + oldVal.slice(ins); newPos = pos; }
-        } else {
-            var pre = firstNon, suf = dispVal.length - 1 - lastNon;
-            if (pre + suf > oldVal.length) suf = Math.max(0, oldVal.length - pre);
-            var insStr = dispVal.slice(firstNon, lastNon + 1);
-            nextVal = oldVal.slice(0, pre) + insStr + (suf > 0 ? oldVal.slice(oldVal.length - suf) : '');
-            newPos = pre + insStr.length;
-        }
-        hidden.value = nextVal;
-        render(newPos);
-    }
-    disp.addEventListener('input', sync);
-    disp.addEventListener('compositionend', sync);
-    if (eye) eye.addEventListener('click', function () { masked = !masked; render(hidden.value.length); });
-})();
-</script>
-</body>
-</html>
+    header('Location: ../abstract', true, 302);
+    exit;
+}
