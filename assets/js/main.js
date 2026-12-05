@@ -172,4 +172,80 @@
                 visitEl.textContent = '1';
             });
     }
+
+    /* ---------- Site-Wide Abstract Accepted Notification Banner (Works Logged-In OR Logged-Out via Device Token) ---------- */
+    (function checkAcceptedNotice() {
+        fetch('api/notifications.php', { credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                if (!data || !data.has_accepted || !data.accepted_abstracts || !data.accepted_abstracts.length) {
+                    return;
+                }
+                var accepted = data.accepted_abstracts;
+                var dismissKey = 'icnhaem_dismissed_acc_' + accepted.map(function (a) { return a.id; }).join('_');
+                try {
+                    if (localStorage.getItem(dismissKey) === '1') return;
+                } catch (e) {}
+
+                var idsText = accepted.map(function (a) { return a.id; }).join(', ');
+                var banner = document.createElement('div');
+                banner.className = 'accept-notify-banner';
+                banner.setAttribute('role', 'status');
+                banner.setAttribute('aria-live', 'polite');
+
+                var inner = document.createElement('div');
+                inner.className = 'container accept-notify-inner';
+
+                var msgWrap = document.createElement('div');
+                msgWrap.className = 'accept-notify-msg';
+
+                var icon = document.createElement('span');
+                icon.className = 'material-symbols-rounded accept-notify-icon';
+                icon.setAttribute('aria-hidden', 'true');
+                icon.textContent = 'verified';
+
+                var textSpan = document.createElement('span');
+                var strong = document.createElement('strong');
+                strong.textContent = 'Congratulations! Abstract Accepted (' + idsText + ')';
+                textSpan.appendChild(strong);
+                textSpan.appendChild(document.createTextNode(' — Your abstract for ICNHAEM-2027 has been accepted by the scientific committee.'));
+
+                msgWrap.appendChild(icon);
+                msgWrap.appendChild(textSpan);
+
+                var actions = document.createElement('div');
+                actions.className = 'accept-notify-actions';
+
+                var regLink = document.createElement('a');
+                regLink.href = 'registration.html';
+                regLink.className = 'btn btn-gold btn-small';
+                regLink.textContent = 'Complete Registration';
+
+                var closeBtn = document.createElement('button');
+                closeBtn.type = 'button';
+                closeBtn.className = 'accept-notify-close';
+                closeBtn.setAttribute('aria-label', 'Dismiss acceptance notification');
+                closeBtn.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">close</span>';
+                closeBtn.addEventListener('click', function () {
+                    banner.remove();
+                    try { localStorage.setItem(dismissKey, '1'); } catch (e) {}
+                });
+
+                actions.appendChild(regLink);
+                actions.appendChild(closeBtn);
+                inner.appendChild(msgWrap);
+                inner.appendChild(actions);
+                banner.appendChild(inner);
+
+                var ticker = document.querySelector('.news-ticker');
+                if (ticker && ticker.parentNode) {
+                    ticker.parentNode.insertBefore(banner, ticker.nextSibling);
+                } else if (header && header.parentNode) {
+                    header.parentNode.insertBefore(banner, header.nextSibling);
+                } else {
+                    document.body.insertBefore(banner, document.body.firstChild);
+                }
+            })
+            .catch(function () {});
+    })();
 })();
