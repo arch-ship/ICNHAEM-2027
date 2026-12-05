@@ -311,6 +311,18 @@ if ($method === 'POST') {
             error_log('ICNHAEM send_otp rl error: ' . $ex->getMessage());
         }
 
+        // Prevent duplicate accounts right before sending OTP (saves SMTP quota & gives instant feedback)
+        try {
+            $pdoChk = getDB();
+            $dup = $pdoChk->prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(:em) LIMIT 1");
+            $dup->execute([':em' => $email]);
+            if ($dup->fetch()) {
+                out(['success' => false, 'error' => 'An account with this e-mail already exists. Please sign in instead.'], 409);
+            }
+        } catch (Throwable $ex) {
+            error_log('ICNHAEM send_otp dup check error: ' . $ex->getMessage());
+        }
+
         $now = time();
         if (!empty($_SESSION['otp_last_sent']) && ($now - $_SESSION['otp_last_sent']) < 30) {
             out(['success' => false, 'error' => 'Please wait 30 seconds before requesting another OTP.'], 429);
@@ -725,6 +737,12 @@ if ($method === 'POST') {
                 'success' => true,
                 'user'    => formatUserPayload($newUser),
             ]);
+        } catch (PDOException $pex) {
+            if ((string)$pex->getCode() === '23000') {
+                out(['success' => false, 'refresh_captcha' => true, 'error' => 'An account with this e-mail already exists. Please sign in.'], 409);
+            }
+            error_log('ICNHAEM register DB error: ' . $pex->getMessage());
+            out(['success' => false, 'refresh_captcha' => true, 'error' => 'Server error while creating account.'], 500);
         } catch (Throwable $ex) {
             error_log('ICNHAEM register error: ' . $ex->getMessage());
             out(['success' => false, 'refresh_captcha' => true, 'error' => 'Server error while creating account.'], 500);
