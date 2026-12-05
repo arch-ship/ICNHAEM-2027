@@ -1,25 +1,10 @@
 <?php
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/mailer.php';
 
-header('X-Content-Type-Options: nosniff');
-header('X-Frame-Options: DENY');
-header('Referrer-Policy: strict-origin-when-cross-origin');
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_set_cookie_params([
-        'lifetime' => 0,
-        'path'     => '/',
-        'httponly' => true,
-        'samesite' => 'Strict',
-        'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
-    ]);
-    session_start();
-}
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-$csrfToken = $_SESSION['csrf_token'];
+sendSecurityHeaders(false);
+$csrfToken = startSecureSession('Lax', 3600);
 
 /** Validate and store the uploaded abstract; returns the stored filename or ''. */
 function handleAbstractUpload(string $key, array &$errors): string
@@ -40,6 +25,15 @@ function handleAbstractUpload(string $key, array &$errors): string
     $mime = $finfo->file($file['tmp_name']);
     if (!isset($allowed[$mime])) {
         $errors[] = 'Abstract must be a Word document (.doc or .docx).';
+        return '';
+    }
+    $sig = @file_get_contents($file['tmp_name'], false, null, 0, 4);
+    if ($allowed[$mime] === 'docx' && substr((string)$sig, 0, 2) !== 'PK') {
+        $errors[] = 'Invalid .docx document file.';
+        return '';
+    }
+    if ($allowed[$mime] === 'doc' && $sig !== "\xD0\xCF\x11\xE0") {
+        $errors[] = 'Invalid .doc document file.';
         return '';
     }
     if (!is_dir(ABSTRACT_UPLOAD_DIR) && !mkdir(ABSTRACT_UPLOAD_DIR, 0755, true) && !is_dir(ABSTRACT_UPLOAD_DIR)) {
@@ -88,6 +82,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
         $now = time();
+        $pdoCheck = getDB();
+        [$okUpload, $waitUpload] = rateLimitHit($pdoCheck, 'abstract_upload_ip', getClientIp(), 5, 3600, 3600);
+        if (!$okUpload) {
+            fail(['Too many abstract submissions from your network. Please wait ' . formatRetryWait($waitUpload) . '.'], 429);
+        }
         if (isset($_SESSION['last_submit']) && ($now - $_SESSION['last_submit']) < 30) {
             fail(['Please wait a moment before submitting again.'], 429);
         }
