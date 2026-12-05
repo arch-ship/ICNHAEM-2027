@@ -13,7 +13,7 @@ if (session_status() === PHP_SESSION_NONE) {
         'lifetime' => 0,
         'path'     => '/',
         'httponly' => true,
-        'samesite' => 'Strict',
+        'samesite' => 'Lax', // Lax ensures Android Chrome/Gmail link handoffs keep sessions intact
         'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
     ]);
     session_start();
@@ -30,6 +30,33 @@ function out(array $data, int $code = 200): void
     http_response_code($code);
     echo json_encode($data);
     exit;
+}
+
+/**
+ * Ensures the password_resets table exists even if schema.sql was not re-imported.
+ */
+function ensurePasswordResetsTable(PDO $pdo): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS password_resets (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        user_id INT NOT NULL,
+        email VARCHAR(255) NOT NULL,
+        type ENUM('reset_link','login_otp') NOT NULL,
+        token_hash CHAR(64) NOT NULL,
+        expires_at DATETIME NOT NULL,
+        used_at DATETIME DEFAULT NULL,
+        INDEX idx_resets_email_type (email, type),
+        INDEX idx_resets_token (token_hash)
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+}
+
+function getPortalBaseUrl(): string
+{
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $host   = $_SERVER['HTTP_HOST'] ?? 'icnhaem2027.com';
+    $host   = preg_replace('/[^A-Za-z0-9.\-:]/', '', $host) ?: 'icnhaem2027.com';
+    return $scheme . '://' . $host . '/portal.html';
 }
 
 /**
@@ -125,10 +152,26 @@ function sendAccountCreatedMail(string $name, string $email): void
            . '</div>'
            . '<p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#24292f;">Any abstracts or registrations submitted with this e-mail address are automatically linked to your dashboard.</p>'
            . '<div style="text-align:center;margin:22px 0 8px;">'
-           . '<a href="https://icnhaem2027.com/portal.html" style="display:inline-block;background:#7A1216;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:10px 22px;border-radius:6px;">Open Participant Portal</a>'
+           . '<a href="' . htmlspecialchars(getPortalBaseUrl(), ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;background:#7A1216;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:10px 22px;border-radius:6px;">Open Participant Portal</a>'
            . '</div>';
 
     $html = buildModernEmailHtml('Account Successfully Created', $inner);
+    sendConferenceMail($email, $subject, $html, '', true);
+}
+
+function sendPasswordUpdatedMail(string $name, string $email): void
+{
+    $safeName = htmlspecialchars(preg_replace('/[\r\n]+/', ' ', $name), ENT_QUOTES, 'UTF-8');
+    $subject  = '[' . CONF_NAME . '] Your portal password was updated';
+
+    $inner = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Hello <strong>' . $safeName . '</strong>,</p>'
+           . '<p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#24292f;">This is a confirmation that the password for your <strong>' . CONF_NAME . '</strong> Participant Portal account has been updated.</p>'
+           . '<p style="margin:0 0 20px;font-size:13px;line-height:1.6;color:#57606a;">If you did not make this change, please contact the organizing team immediately at ' . htmlspecialchars(SITE_EMAIL, ENT_QUOTES, 'UTF-8') . '.</p>'
+           . '<div style="text-align:center;margin:18px 0 6px;">'
+           . '<a href="' . htmlspecialchars(getPortalBaseUrl(), ENT_QUOTES, 'UTF-8') . '" style="display:inline-block;background:#7A1216;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:10px 22px;border-radius:6px;">Sign In to Portal</a>'
+           . '</div>';
+
+    $html = buildModernEmailHtml('Password Updated', $inner);
     sendConferenceMail($email, $subject, $html, '', true);
 }
 
@@ -163,6 +206,9 @@ if ($method === 'GET') {
                 'full_name' => $_SESSION['user_name'] ?? '',
                 'email'     => $_SESSION['user_email'] ?? '',
             ];
+            if (!empty($_SESSION['prompt_pw_update'])) {
+                $payload['show_password_prompt'] = true;
+            }
         }
         out($payload);
     }
@@ -208,7 +254,7 @@ if ($method === 'POST') {
     $action = $_POST['action'] ?? '';
 
     if ($action === 'logout') {
-        unset($_SESSION['user_id'], $_SESSION['user_name'], $_SESSION['user_email']);
+        unset($_SESSION['user_id'], $_SESSION['user_name'], $_SESSION['user_email'], $_SESSION['prompt_pw_update']);
         out([
             'success'                   => true,
             'login_captcha_question'    => generateCaptcha('login'),
@@ -216,7 +262,12 @@ if ($method === 'POST') {
         ]);
     }
 
-    /* --- Send Email OTP (GitHub-style modern HTML email) --- */
+    if ($action === 'dismiss_pw_prompt') {
+        unset($_SESSION['prompt_pw_update']);
+        out(['success' => true]);
+    }
+
+    /* --- Send Registration Email OTP --- */
     if ($action === 'send_otp') {
         $email = strtolower(trim($_POST['email'] ?? ''));
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -251,6 +302,274 @@ if ($method === 'POST') {
         out(['success' => true, 'message' => 'A 6-digit verification code has been sent to ' . $email . '.']);
     }
 
+    /* --- Forgot Password Option 1: Send Password Reset Link --- */
+    if ($action === 'forgot_send_link') {
+        $email = strtolower(trim($_POST['email'] ?? ''));
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            out(['success' => false, 'error' => 'Please enter a valid e-mail address.'], 400);
+        }
+        $now = time();
+        if (!empty($_SESSION['forgot_last_sent']) && ($now - $_SESSION['forgot_last_sent']) < 30) {
+            out(['success' => false, 'error' => 'Please wait 30 seconds before requesting another recovery email.'], 429);
+        }
+        try {
+            $pdo = getDB();
+            ensurePasswordResetsTable($pdo);
+
+            $stmt = $pdo->prepare("SELECT id, full_name, email FROM users WHERE LOWER(email) = LOWER(:em) LIMIT 1");
+            $stmt->execute([':em' => $email]);
+            $user = $stmt->fetch();
+            if (!$user) {
+                out(['success' => false, 'error' => 'No account found with this e-mail address.'], 404);
+            }
+
+            // Invalidate previous active reset links for this user
+            $inv = $pdo->prepare("UPDATE password_resets SET used_at = NOW() WHERE user_id = :uid AND type = 'reset_link' AND used_at IS NULL");
+            $inv->execute([':uid' => (int)$user['id']]);
+
+            $rawToken  = bin2hex(random_bytes(32));
+            $tokenHash = hash('sha256', $rawToken);
+            $ins = $pdo->prepare("INSERT INTO password_resets (user_id, email, type, token_hash, expires_at)
+                                  VALUES (:uid, :em, 'reset_link', :th, DATE_ADD(NOW(), INTERVAL 15 MINUTE))");
+            $ins->execute([
+                ':uid' => (int)$user['id'],
+                ':em'  => $user['email'],
+                ':th'  => $tokenHash,
+            ]);
+
+            $resetUrl  = getPortalBaseUrl() . '?reset_token=' . urlencode($rawToken) . '&email=' . urlencode($user['email']);
+            $safeName  = htmlspecialchars(preg_replace('/[\r\n]+/', ' ', $user['full_name']), ENT_QUOTES, 'UTF-8');
+            $safeUrl   = htmlspecialchars($resetUrl, ENT_QUOTES, 'UTF-8');
+            $subject   = '[' . CONF_NAME . '] Reset your portal password';
+            $inner     = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Hello <strong>' . $safeName . '</strong>,</p>'
+                       . '<p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#24292f;">We received a request to reset your <strong>' . CONF_NAME . '</strong> Participant Portal password. Tap the button below to choose a new password:</p>'
+                       . '<div style="text-align:center;margin:24px 0;">'
+                       . '<a href="' . $safeUrl . '" style="display:inline-block;background:#7A1216;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;padding:12px 26px;border-radius:6px;">Reset Password</a>'
+                       . '</div>'
+                       . '<p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#57606a;">This link expires in <strong>15 minutes</strong> and can only be used once.</p>'
+                       . '<div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:12px 14px;margin:14px 0 0;font-size:12px;color:#57606a;word-break:break-all;">'
+                       . 'If the button does not work, copy and paste this link into your browser:<br>'
+                       . '<a href="' . $safeUrl . '" style="color:#7A1216;">' . $safeUrl . '</a>'
+                       . '</div>';
+
+            $html = buildModernEmailHtml('Reset your password', $inner);
+            $sent = sendConferenceMail($user['email'], $subject, $html, '', true);
+            if (!$sent) {
+                out(['success' => false, 'error' => 'Could not send reset email. Check Hostinger SMTP settings in config.local.php.'], 500);
+            }
+            $_SESSION['forgot_last_sent'] = $now;
+            out(['success' => true, 'message' => 'A password reset link has been sent to ' . $user['email'] . '. Check your inbox (and spam folder).']);
+        } catch (Throwable $ex) {
+            error_log('ICNHAEM forgot_send_link error: ' . $ex->getMessage());
+            out(['success' => false, 'error' => 'Server error while sending reset link.'], 500);
+        }
+    }
+
+    /* --- Forgot Password Option 1 (Step 2): Complete Reset Using Token --- */
+    if ($action === 'reset_password_with_token') {
+        $email   = strtolower(trim($_POST['email'] ?? ''));
+        $token   = trim((string)($_POST['reset_token'] ?? ''));
+        $pass    = (string)($_POST['password'] ?? '');
+        $confirm = (string)($_POST['confirm_password'] ?? '');
+
+        if ($email === '' || $token === '') {
+            out(['success' => false, 'error' => 'Invalid password reset request. Please request a new reset link.'], 400);
+        }
+        if (!isStrongPassword($pass)) {
+            out(['success' => false, 'error' => 'Password must be at least 8 characters and include uppercase, lowercase, a number, and a special character.'], 400);
+        }
+        if (!hash_equals($pass, $confirm)) {
+            out(['success' => false, 'error' => 'Passwords do not match. Please re-enter carefully.'], 400);
+        }
+
+        try {
+            $pdo = getDB();
+            ensurePasswordResetsTable($pdo);
+
+            $tokenHash = hash('sha256', $token);
+            $q = $pdo->prepare("SELECT id, user_id, email FROM password_resets
+                                WHERE LOWER(email) = LOWER(:em) AND type = 'reset_link'
+                                  AND token_hash = :th AND used_at IS NULL AND expires_at >= NOW()
+                                ORDER BY id DESC LIMIT 1");
+            $q->execute([':em' => $email, ':th' => $tokenHash]);
+            $row = $q->fetch();
+            if (!$row) {
+                out(['success' => false, 'error' => 'This password reset link is invalid or has expired. Please request a new one.'], 400);
+            }
+
+            $uStmt = $pdo->prepare("SELECT id, full_name, email FROM users WHERE id = :uid LIMIT 1");
+            $uStmt->execute([':uid' => (int)$row['user_id']]);
+            $user = $uStmt->fetch();
+            if (!$user) {
+                out(['success' => false, 'error' => 'Account no longer exists.'], 404);
+            }
+
+            $hash = password_hash($pass, PASSWORD_DEFAULT);
+            $upd  = $pdo->prepare("UPDATE users SET password_hash = :ph WHERE id = :uid");
+            $upd->execute([':ph' => $hash, ':uid' => (int)$user['id']]);
+
+            $mark = $pdo->prepare("UPDATE password_resets SET used_at = NOW() WHERE user_id = :uid AND type = 'reset_link' AND used_at IS NULL");
+            $mark->execute([':uid' => (int)$user['id']]);
+
+            sendPasswordUpdatedMail($user['full_name'], $user['email']);
+
+            out([
+                'success'                => true,
+                'message'                => 'Password updated successfully! You can now sign in with your new password.',
+                'login_captcha_question' => generateCaptcha('login'),
+            ]);
+        } catch (Throwable $ex) {
+            error_log('ICNHAEM reset_password_with_token error: ' . $ex->getMessage());
+            out(['success' => false, 'error' => 'Server error while updating password.'], 500);
+        }
+    }
+
+    /* --- Forgot Password Option 2: Send 6-Digit Sign-In Code --- */
+    if ($action === 'forgot_send_code') {
+        $email = strtolower(trim($_POST['email'] ?? ''));
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            out(['success' => false, 'error' => 'Please enter a valid e-mail address.'], 400);
+        }
+        $now = time();
+        if (!empty($_SESSION['forgot_last_sent']) && ($now - $_SESSION['forgot_last_sent']) < 30) {
+            out(['success' => false, 'error' => 'Please wait 30 seconds before requesting another code.'], 429);
+        }
+        try {
+            $pdo = getDB();
+            ensurePasswordResetsTable($pdo);
+
+            $stmt = $pdo->prepare("SELECT id, full_name, email FROM users WHERE LOWER(email) = LOWER(:em) LIMIT 1");
+            $stmt->execute([':em' => $email]);
+            $user = $stmt->fetch();
+            if (!$user) {
+                out(['success' => false, 'error' => 'No account found with this e-mail address.'], 404);
+            }
+
+            // Invalidate previous active sign-in codes
+            $inv = $pdo->prepare("UPDATE password_resets SET used_at = NOW() WHERE user_id = :uid AND type = 'login_otp' AND used_at IS NULL");
+            $inv->execute([':uid' => (int)$user['id']]);
+
+            $otp       = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            $tokenHash = hash('sha256', $otp);
+            $ins = $pdo->prepare("INSERT INTO password_resets (user_id, email, type, token_hash, expires_at)
+                                  VALUES (:uid, :em, 'login_otp', :th, DATE_ADD(NOW(), INTERVAL 10 MINUTE))");
+            $ins->execute([
+                ':uid' => (int)$user['id'],
+                ':em'  => $user['email'],
+                ':th'  => $tokenHash,
+            ]);
+
+            $safeName = htmlspecialchars(preg_replace('/[\r\n]+/', ' ', $user['full_name']), ENT_QUOTES, 'UTF-8');
+            $subject  = '[' . CONF_NAME . '] Your one-time sign-in code';
+            $inner    = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Hello <strong>' . $safeName . '</strong>,</p>'
+                      . '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Use the 6-digit code below to sign in to your <strong>' . CONF_NAME . '</strong> Participant Portal account without a password:</p>'
+                      . '<div style="margin:22px 0;padding:18px 16px;background-color:#f6f8fa;border:1px solid #d0d7de;border-radius:8px;text-align:center;">'
+                      . '<div style="font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#656d76;margin-bottom:8px;">One-Time Sign-In Code</div>'
+                      . '<div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:32px;font-weight:800;letter-spacing:8px;color:#1f2328;">' . $otp . '</div>'
+                      . '</div>'
+                      . '<p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:#57606a;">This code expires in <strong>10 minutes</strong> and can only be used once.</p>'
+                      . '<p style="margin:0;font-size:13px;line-height:1.6;color:#57606a;">If you did not request this code, you can safely ignore this email.</p>';
+
+            $html = buildModernEmailHtml('Your Sign-In Code', $inner);
+            $sent = sendConferenceMail($user['email'], $subject, $html, '', true);
+            if (!$sent) {
+                out(['success' => false, 'error' => 'Could not send sign-in code. Check Hostinger SMTP settings in config.local.php.'], 500);
+            }
+            $_SESSION['forgot_last_sent'] = $now;
+            out(['success' => true, 'message' => 'A 6-digit sign-in code has been sent to ' . $user['email'] . '.']);
+        } catch (Throwable $ex) {
+            error_log('ICNHAEM forgot_send_code error: ' . $ex->getMessage());
+            out(['success' => false, 'error' => 'Server error while sending sign-in code.'], 500);
+        }
+    }
+
+    /* --- Forgot Password Option 2 (Step 2): Sign In Using 6-Digit Code --- */
+    if ($action === 'login_with_code') {
+        $email = strtolower(trim($_POST['email'] ?? ''));
+        $code  = trim((string)($_POST['code'] ?? ''));
+
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            out(['success' => false, 'error' => 'Please enter your registered e-mail address.'], 400);
+        }
+        if (!preg_match('/^\d{6}$/', $code)) {
+            out(['success' => false, 'error' => 'Please enter the 6-digit code sent to your e-mail.'], 400);
+        }
+
+        try {
+            $pdo = getDB();
+            ensurePasswordResetsTable($pdo);
+
+            $tokenHash = hash('sha256', $code);
+            $q = $pdo->prepare("SELECT id, user_id FROM password_resets
+                                WHERE LOWER(email) = LOWER(:em) AND type = 'login_otp'
+                                  AND token_hash = :th AND used_at IS NULL AND expires_at >= NOW()
+                                ORDER BY id DESC LIMIT 1");
+            $q->execute([':em' => $email, ':th' => $tokenHash]);
+            $row = $q->fetch();
+            if (!$row) {
+                out(['success' => false, 'error' => 'Invalid or expired sign-in code. Please request a new code.'], 401);
+            }
+
+            $uStmt = $pdo->prepare("SELECT id, full_name, email FROM users WHERE id = :uid LIMIT 1");
+            $uStmt->execute([':uid' => (int)$row['user_id']]);
+            $user = $uStmt->fetch();
+            if (!$user) {
+                out(['success' => false, 'error' => 'Account not found.'], 404);
+            }
+
+            $mark = $pdo->prepare("UPDATE password_resets SET used_at = NOW() WHERE user_id = :uid AND type = 'login_otp' AND used_at IS NULL");
+            $mark->execute([':uid' => (int)$user['id']]);
+
+            session_regenerate_id(true);
+            $_SESSION['user_id']          = (int)$user['id'];
+            $_SESSION['user_name']        = $user['full_name'];
+            $_SESSION['user_email']       = $user['email'];
+            $_SESSION['prompt_pw_update'] = true;
+            autoLinkSubmissions($pdo, (int)$user['id'], $user['email']);
+
+            out([
+                'success'              => true,
+                'show_password_prompt' => true,
+                'user'                 => ['id' => (int)$user['id'], 'full_name' => $user['full_name'], 'email' => $user['email']],
+            ]);
+        } catch (Throwable $ex) {
+            error_log('ICNHAEM login_with_code error: ' . $ex->getMessage());
+            out(['success' => false, 'error' => 'Server error during code sign in.'], 500);
+        }
+    }
+
+    /* --- Update Password (From Post-Code-Login Pop-Up Modal) --- */
+    if ($action === 'update_password') {
+        if (empty($_SESSION['user_id'])) {
+            out(['success' => false, 'error' => 'Please sign in first to update your password.'], 401);
+        }
+        $pass    = (string)($_POST['password'] ?? '');
+        $confirm = (string)($_POST['confirm_password'] ?? '');
+
+        if (!isStrongPassword($pass)) {
+            out(['success' => false, 'error' => 'Password must be at least 8 characters and include uppercase, lowercase, a number, and a special character.'], 400);
+        }
+        if (!hash_equals($pass, $confirm)) {
+            out(['success' => false, 'error' => 'Passwords do not match. Please re-enter carefully.'], 400);
+        }
+
+        try {
+            $pdo  = getDB();
+            $uid  = (int)$_SESSION['user_id'];
+            $hash = password_hash($pass, PASSWORD_DEFAULT);
+            $upd  = $pdo->prepare("UPDATE users SET password_hash = :ph WHERE id = :uid");
+            $upd->execute([':ph' => $hash, ':uid' => $uid]);
+
+            unset($_SESSION['prompt_pw_update']);
+            sendPasswordUpdatedMail((string)($_SESSION['user_name'] ?? 'Participant'), (string)($_SESSION['user_email'] ?? ''));
+
+            out(['success' => true, 'message' => 'Your password has been updated successfully!']);
+        } catch (Throwable $ex) {
+            error_log('ICNHAEM update_password error: ' . $ex->getMessage());
+            out(['success' => false, 'error' => 'Could not update password. Please try again.'], 500);
+        }
+    }
+
     /* --- Login with Expiring Login Captcha --- */
     if ($action === 'login') {
         $email   = strtolower(trim($_POST['email'] ?? ''));
@@ -276,6 +595,7 @@ if ($method === 'POST') {
             $_SESSION['user_id']    = (int)$user['id'];
             $_SESSION['user_name']  = $user['full_name'];
             $_SESSION['user_email'] = $user['email'];
+            unset($_SESSION['prompt_pw_update']);
             autoLinkSubmissions($pdo, (int)$user['id'], $user['email']);
             out([
                 'success' => true,
@@ -324,7 +644,7 @@ if ($method === 'POST') {
             $ins->execute([':n' => $name, ':e' => $email, ':p' => $hash]);
             $uid = (int)$pdo->lastInsertId();
 
-            unset($_SESSION['reg_otp']);
+            unset($_SESSION['reg_otp'], $_SESSION['prompt_pw_update']);
             session_regenerate_id(true);
             $_SESSION['user_id']    = $uid;
             $_SESSION['user_name']  = $name;
