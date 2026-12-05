@@ -1,51 +1,62 @@
 <?php
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/mailer.php';
 
-header('X-Content-Type-Options: nosniff');
-header('X-Frame-Options: DENY');
-header('Referrer-Policy: strict-origin-when-cross-origin');
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_set_cookie_params([
-        'lifetime' => 0,
-        'path'     => '/',
-        'httponly' => true,
-        'samesite' => 'Strict',
-        'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
-    ]);
-    session_start();
-}
-if (empty($_SESSION['admin_csrf'])) {
-    $_SESSION['admin_csrf'] = bin2hex(random_bytes(32));
-}
-$csrf = $_SESSION['admin_csrf'];
+sendSecurityHeaders(false);
+$csrf    = startSecureSession('Strict', 1800); // 30-min idle timeout for Admin Panel
 $isAdmin = !empty($_SESSION['is_admin']);
 $loginError = '';
+$ip = getClientIp();
 
 /* Handle Admin Logout */
 if (isset($_GET['logout'])) {
     unset($_SESSION['is_admin']);
+    session_regenerate_id(true);
     header('Location: admin.php');
     exit;
 }
 
-/* Handle Admin Login */
+/* Handle Admin Login (CSRF + DB Brute-Force Lockout + Image Captcha + Hash-Ready Password Check) */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['admin_action'] ?? '') === 'login') {
-    $u = trim($_POST['username'] ?? '');
+    $postedCsrf = (string)($_POST['csrf_token'] ?? '');
+    $u = trim((string)($_POST['username'] ?? ''));
     $p = (string)($_POST['password'] ?? '');
-    if (hash_equals(ADMIN_USER, $u) && hash_equals(ADMIN_PASS, $p)) {
-        session_regenerate_id(true);
-        $_SESSION['is_admin'] = true;
-        header('Location: admin.php');
-        exit;
+    $cap = trim((string)($_POST['captcha'] ?? ''));
+
+    $blocked = false;
+    $waitSec = 0;
+    try {
+        $pdoRl = getDB();
+        [$blocked, $waitSec] = rateLimitIsBlocked($pdoRl, 'admin_login_ip', $ip);
+    } catch (Throwable $e) {
+        // Proceed if DB not yet initialized
     }
-    $loginError = 'Invalid admin username or password.';
+
+    if ($blocked) {
+        $loginError = 'Too many failed admin login attempts. Locked for ' . formatRetryWait($waitSec) . '.';
+    } elseif (!hash_equals($csrf, $postedCsrf)) {
+        $loginError = 'Invalid or expired session. Please refresh and try again.';
+    } else {
+        [$capOk, $capErr] = verifyImageCaptcha('admin', $cap);
+        if (!$capOk) {
+            $loginError = $capErr;
+        } elseif (hash_equals(ADMIN_USER, $u) && verifyAdminPassword($p)) {
+            try { rateLimitClear(getDB(), 'admin_login_ip', $ip); } catch (Throwable $e) {}
+            session_regenerate_id(true);
+            $_SESSION['is_admin'] = true;
+            header('Location: admin.php');
+            exit;
+        } else {
+            try { rateLimitHit(getDB(), 'admin_login_ip', $ip, 5, 900, 900); } catch (Throwable $e) {}
+            $loginError = 'Invalid admin username or password.';
+        }
+    }
 }
 
 /* Protected Admin Actions */
 if ($isAdmin) {
-    /* Secure file download (uploads/ is blocked publicly via .htaccess) */
+    /* Secure file download (uploads/ is blocked publicly via uploads/.htaccess) */
     if (isset($_GET['download'], $_GET['file'])) {
         $type = $_GET['download'];
         $file = basename((string)$_GET['file']);
@@ -94,33 +105,34 @@ if ($isAdmin) {
             $stmt = $pdo->prepare("UPDATE $table SET status = :st WHERE id = :id");
             $stmt->execute([':st' => $status, ':id' => $id]);
 
-            // Send Registration Confirmed or Abstract Accepted email
             if ($table === 'registrations' && $status === 'confirmed') {
                 $q = $pdo->prepare("SELECT full_name, email, reg_temp_id, fee_category, currency, fee_paid FROM registrations WHERE id = :id LIMIT 1");
                 $q->execute([':id' => $id]);
                 if ($row = $q->fetch()) {
-                    $sub = CONF_NAME . ': Registration Confirmed - ' . $row['reg_temp_id'];
-                    $msg = "Dear " . $row['full_name'] . ",\n\n"
-                         . "We are pleased to inform you that your registration for " . CONF_FULL_NAME . " (" . CONF_NAME . ") is now CONFIRMED.\n\n"
-                         . "Registration ID: " . $row['reg_temp_id'] . "\n"
-                         . "Category:        " . $row['fee_category'] . "\n"
-                         . "Fee Verified:    " . $row['currency'] . " " . $row['fee_paid'] . "\n\n"
-                         . "Conference Dates: " . CONF_DATES . "\nVenue: " . CONF_VENUE . "\n\n"
-                         . "Best regards,\n" . CONF_NAME . " Organizing Committee\n" . SITE_EMAIL . "\n";
-                    sendConferenceMail($row['email'], $sub, $msg);
+                    $sub = '[' . CONF_NAME . '] Registration Confirmed - ' . $row['reg_temp_id'];
+                    $inner = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Dear <strong>' . htmlspecialchars($row['full_name'], ENT_QUOTES, 'UTF-8') . '</strong>,</p>'
+                           . '<p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#24292f;">Your registration for <strong>' . htmlspecialchars(CONF_FULL_NAME, ENT_QUOTES, 'UTF-8') . ' (' . CONF_NAME . ')</strong> is now <strong>CONFIRMED</strong>.</p>'
+                           . '<div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:14px 16px;margin:16px 0;font-size:13px;line-height:1.7;">'
+                           . '<strong>Registration ID:</strong> ' . htmlspecialchars($row['reg_temp_id'], ENT_QUOTES, 'UTF-8') . '<br>'
+                           . '<strong>Category:</strong> ' . htmlspecialchars($row['fee_category'], ENT_QUOTES, 'UTF-8') . '<br>'
+                           . '<strong>Fee Verified:</strong> ' . htmlspecialchars($row['currency'] . ' ' . $row['fee_paid'], ENT_QUOTES, 'UTF-8') . '<br>'
+                           . '<strong>Dates:</strong> ' . htmlspecialchars(CONF_DATES, ENT_QUOTES, 'UTF-8') . '<br>'
+                           . '<strong>Venue:</strong> ' . htmlspecialchars(CONF_VENUE, ENT_QUOTES, 'UTF-8') . '</div>';
+                    sendConferenceMail($row['email'], $sub, buildModernEmailHtml('Registration Confirmed', $inner), '', true);
                 }
             } elseif ($table === 'abstracts' && $status === 'accepted') {
                 $q = $pdo->prepare("SELECT full_name, email, temp_id, abstract_title FROM abstracts WHERE id = :id LIMIT 1");
                 $q->execute([':id' => $id]);
                 if ($row = $q->fetch()) {
-                    $sub = CONF_NAME . ': Abstract Accepted - ' . $row['temp_id'];
-                    $msg = "Dear " . $row['full_name'] . ",\n\n"
-                         . "Congratulations! Your abstract for " . CONF_NAME . " has been ACCEPTED.\n\n"
-                         . "Abstract ID: " . $row['temp_id'] . "\n"
-                         . "Title:       " . $row['abstract_title'] . "\n\n"
-                         . "Please complete your conference registration at https://icnhaem2027.com/registration.html using your Abstract ID.\n\n"
-                         . "Best regards,\n" . CONF_NAME . " Organizing Committee\n" . SITE_EMAIL . "\n";
-                    sendConferenceMail($row['email'], $sub, $msg);
+                    $sub = '[' . CONF_NAME . '] Abstract Accepted - ' . $row['temp_id'];
+                    $inner = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Dear <strong>' . htmlspecialchars($row['full_name'], ENT_QUOTES, 'UTF-8') . '</strong>,</p>'
+                           . '<p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#24292f;">Congratulations! Your abstract for <strong>' . CONF_NAME . '</strong> has been <strong>ACCEPTED</strong>.</p>'
+                           . '<div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:14px 16px;margin:16px 0;font-size:13px;line-height:1.7;">'
+                           . '<strong>Abstract ID:</strong> ' . htmlspecialchars($row['temp_id'], ENT_QUOTES, 'UTF-8') . '<br>'
+                           . '<strong>Title:</strong> ' . htmlspecialchars($row['abstract_title'], ENT_QUOTES, 'UTF-8') . '</div>'
+                           . '<div style="text-align:center;margin:20px 0 8px;">'
+                           . '<a href="https://icnhaem2027.com/registration.html" style="display:inline-block;background:#7A1216;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:10px 22px;border-radius:6px;">Complete Registration</a></div>';
+                    sendConferenceMail($row['email'], $sub, buildModernEmailHtml('Abstract Accepted', $inner), '', true);
                 }
             }
         }
@@ -139,7 +151,7 @@ if ($isAdmin) {
         $abstracts = $pdo->query("SELECT * FROM abstracts ORDER BY created_at DESC")->fetchAll();
         $registrations = $pdo->query("SELECT * FROM registrations ORDER BY created_at DESC")->fetchAll();
     } catch (Throwable $ex) {
-        $dbError = 'Database connection failed. Please check DB credentials in config.php and import schema.sql.';
+        $dbError = 'Database connection failed. Please check DB credentials in config.local.php and import schema.sql.';
     }
 }
 function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
@@ -152,8 +164,8 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     <title>Admin Panel | ICNHAEM-2027</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/css/style.css?v=3.5">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css?v=4.0">
 </head>
 <body>
 <header class="site-header">
@@ -170,38 +182,107 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     </div>
 </header>
 
+<?php if (!$isAdmin): ?>
+<section class="page-hero">
+    <div class="container">
+        <div class="page-hero-top">
+            <div class="breadcrumb"><a href="../index.html">Home</a><span>/</span>Admin Panel</div>
+            <span class="page-conf-tag">ICNHAEM-2027 · Control Desk</span>
+        </div>
+        <h1>Organizing Committee Control Desk</h1>
+        <p>Authorized access for reviewing abstracts, verifying registration payments, exporting CSV reports, and sending acceptance confirmations.</p>
+    </div>
+</section>
+<?php endif; ?>
+
 <main class="section">
     <div class="container">
         <?php if (!$isAdmin): ?>
-            <div class="auth-shell">
+            <div class="portal-layout">
+                <!-- Left Column: Admin Control Desk Overview & Security Details -->
+                <div class="portal-info-stack">
+                    <div class="panel">
+                        <span class="eyebrow">Control Desk Overview</span>
+                        <h2 class="panel-title">Manage ICNHAEM-2027 Submissions</h2>
+                        <p style="font-size:0.93rem;">Sign in with your Organizing Committee credentials to review incoming abstracts, confirm registration fee receipts, and trigger automated notification e-mails.</p>
+                        <div class="portal-feature-grid">
+                            <div class="portal-mini-card">
+                                <span class="material-symbols-rounded" aria-hidden="true">description</span>
+                                <h4>Abstract Review</h4>
+                                <p>Download uploaded Word documents and mark abstracts Accepted or Rejected.</p>
+                            </div>
+                            <div class="portal-mini-card">
+                                <span class="material-symbols-rounded" aria-hidden="true">verified</span>
+                                <h4>Payment Approval</h4>
+                                <p>Inspect payment receipts and PhD student IDs before confirming seats.</p>
+                            </div>
+                            <div class="portal-mini-card">
+                                <span class="material-symbols-rounded" aria-hidden="true">mark_email_read</span>
+                                <h4>Auto E-mails</h4>
+                                <p>Status updates send instant confirmation mails via Hostinger SMTP.</p>
+                            </div>
+                            <div class="portal-mini-card">
+                                <span class="material-symbols-rounded" aria-hidden="true">download</span>
+                                <h4>CSV Exports</h4>
+                                <p>Export full abstract and registration sheets for committee records.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <span class="eyebrow">Active Protection</span>
+                        <h3 class="panel-title">Security Safeguards</h3>
+                        <ul class="info-list">
+                            <li><span class="material-symbols-rounded" aria-hidden="true">shield</span><span><strong>Brute-Force Lockout:</strong> 5 failed attempts trigger a 15-minute cooldown.</span></li>
+                            <li><span class="material-symbols-rounded" aria-hidden="true">timer</span><span><strong>Session Timeout:</strong> Admin sessions expire automatically after 30 minutes of inactivity.</span></li>
+                            <li><span class="material-symbols-rounded" aria-hidden="true">lock</span><span><strong>Private Uploads:</strong> Abstracts and payment proofs are served exclusively through this authenticated desk.</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Right Column: Admin Login Card -->
                 <div class="form-card">
                     <span class="eyebrow">Organizing Committee</span>
-                    <h1 class="panel-title">Admin Panel Login</h1>
+                    <h2 class="panel-title">Admin Panel Login</h2>
                     <?php if ($loginError): ?>
                         <div class="alert alert-error show"><?php echo h($loginError); ?></div>
                     <?php endif; ?>
                     <form method="POST">
                         <input type="hidden" name="admin_action" value="login">
+                        <input type="hidden" name="csrf_token" value="<?php echo h($csrf); ?>">
                         <div class="form-grid" style="grid-template-columns:1fr;">
                             <div class="field">
-                                <label for="admin_user">Username</label>
-                                <input id="admin_user" name="username" type="text" required autocomplete="username">
+                                <label for="admin_user">Username <span class="req">*</span></label>
+                                <input id="admin_user" name="username" type="text" required placeholder="Enter admin username" autocomplete="username">
                             </div>
                             <div class="field">
-                                <label for="admin_pass_display">Password</label>
-                                <div class="password-wrap">
-                                    <input id="admin_pass_display" type="text" required placeholder="Enter admin password" autocomplete="off" spellcheck="false">
+                                <label for="admin_pass_display">Password <span class="req">*</span></label>
+                                <div class="pw-field-row">
+                                    <input id="admin_pass_display" type="text" required placeholder="Enter admin password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
                                     <input id="admin_pass" name="password" type="hidden" value="">
-                                    <div class="pw-actions">
-                                        <button type="button" class="pw-icon-btn" id="toggleAdminPw" title="Show/hide password" aria-label="Show or hide password">
+                                    <div class="pw-ext-actions">
+                                        <button type="button" class="pw-ext-btn" id="toggleAdminPw" title="Show/hide password" aria-label="Show or hide password">
                                             <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
                                         </button>
                                     </div>
                                 </div>
                             </div>
+                            <div class="field">
+                                <label for="admin_captcha">Security Captcha <span class="req">*</span></label>
+                                <div class="captcha-row">
+                                    <div class="captcha-img-wrap">
+                                        <img id="adminCaptchaImg" class="captcha-img" src="captcha_img.php?form=admin&amp;t=<?php echo time(); ?>" alt="Security captcha code" width="156" height="46">
+                                    </div>
+                                    <button type="button" class="pw-ext-btn" id="refreshAdminCaptcha" title="Refresh captcha" aria-label="Refresh captcha">
+                                        <span class="material-symbols-rounded" aria-hidden="true">refresh</span>
+                                    </button>
+                                    <input id="admin_captcha" name="captcha" type="text" maxlength="6" required placeholder="Enter 5-char code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
+                                </div>
+                                <span class="field-hint">Captcha expires every 3 minutes. Locked for 15 mins after 5 failed attempts.</span>
+                            </div>
                         </div>
                         <div class="form-footer">
-                            <button type="submit" class="btn btn-primary" style="width:100%;">Sign In to Admin</button>
+                            <button type="submit" class="btn btn-primary" style="width:100%;">Sign In to Admin <span class="material-symbols-rounded" aria-hidden="true">login</span></button>
                         </div>
                     </form>
                 </div>
@@ -254,7 +335,7 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
                                     <td><strong><?php echo h($a['temp_id']); ?></strong><br><small style="color:var(--muted);"><?php echo h(substr($a['created_at'], 0, 10)); ?></small></td>
                                     <td><strong><?php echo h($a['full_name']); ?></strong><br><small><?php echo h($a['email']); ?> · <?php echo h($a['mobile']); ?></small><br><small style="color:var(--muted);"><?php echo h($a['institute']); ?></small></td>
                                     <td><?php echo h($a['abstract_title']); ?><br><small style="color:var(--muted);"><?php echo h($a['presentation_preference']); ?></small></td>
-                                    <td><?php if ($a['abstract_file']): ?><a href="admin.php?download=abstract&file=<?php echo urlencode($a['abstract_file']); ?>" class="btn btn-ghost btn-small">Download</a><?php endif; ?></td>
+                                    <td><?php if ($a['abstract_file']): ?><a href="admin.php?download=abstract&amp;file=<?php echo urlencode($a['abstract_file']); ?>" class="btn btn-ghost btn-small">Download</a><?php endif; ?></td>
                                     <td>
                                         <form method="POST" style="display:flex; gap:6px; align-items:center;">
                                             <input type="hidden" name="admin_action" value="update_status">
@@ -289,8 +370,8 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
                                     <td><strong><?php echo h($r['full_name']); ?></strong><br><small><?php echo h($r['email']); ?> · <?php echo h($r['mobile']); ?></small><br><small style="color:var(--muted);"><?php echo h($r['institute']); ?></small></td>
                                     <td><strong><?php echo h($r['fee_category']); ?></strong><br><small><?php echo h($r['currency'] . ' ' . $r['fee_paid']); ?> · Txn: <?php echo h($r['transaction_id']); ?></small><?php if ($r['abstract_id']): ?><br><small>Abs ID: <?php echo h($r['abstract_id']); ?></small><?php endif; ?></td>
                                     <td style="display:flex; gap:6px; flex-wrap:wrap;">
-                                        <?php if ($r['payment_proof']): ?><a href="admin.php?download=registration&file=<?php echo urlencode($r['payment_proof']); ?>" class="btn btn-ghost btn-small">Payment</a><?php endif; ?>
-                                        <?php if ($r['student_doc']): ?><a href="admin.php?download=registration&file=<?php echo urlencode($r['student_doc']); ?>" class="btn btn-ghost btn-small">Student ID</a><?php endif; ?>
+                                        <?php if ($r['payment_proof']): ?><a href="admin.php?download=registration&amp;file=<?php echo urlencode($r['payment_proof']); ?>" class="btn btn-ghost btn-small">Payment</a><?php endif; ?>
+                                        <?php if ($r['student_doc']): ?><a href="admin.php?download=registration&amp;file=<?php echo urlencode($r['student_doc']); ?>" class="btn btn-ghost btn-small">Student ID</a><?php endif; ?>
                                     </td>
                                     <td>
                                         <form method="POST" style="display:flex; gap:6px; align-items:center;">
@@ -320,30 +401,55 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     var disp = document.getElementById('admin_pass_display');
     var hidden = document.getElementById('admin_pass');
     var eye = document.getElementById('toggleAdminPw');
+    var capImg = document.getElementById('adminCaptchaImg');
+    var capBtn = document.getElementById('refreshAdminCaptcha');
+    var capInp = document.getElementById('admin_captcha');
+
+    if (capBtn && capImg) {
+        function refreshCap() {
+            capImg.src = 'captcha_img.php?form=admin&t=' + Date.now();
+            if (capInp) capInp.value = '';
+        }
+        capBtn.addEventListener('click', refreshCap);
+        setInterval(refreshCap, 180000);
+    }
+
     if (!disp || !hidden) return;
     var masked = true;
-    function render() {
+    function render(pos) {
         disp.value = masked ? '*'.repeat(hidden.value.length) : hidden.value;
         if (eye) eye.querySelector('span').textContent = masked ? 'visibility' : 'visibility_off';
+        if (typeof pos === 'number' && document.activeElement === disp) {
+            try { disp.setSelectionRange(pos, pos); } catch (e) {}
+        }
     }
-    disp.addEventListener('beforeinput', function (e) {
-        if (!masked) return;
-        e.preventDefault();
-        var val = hidden.value, s = disp.selectionStart || 0, end = disp.selectionEnd || 0, next = val, pos = s;
-        if (e.inputType === 'insertText' || e.inputType === 'insertFromPaste') {
-            var ins = e.data || ''; next = val.slice(0, s) + ins + val.slice(end); pos = s + ins.length;
-        } else if (e.inputType === 'deleteContentBackward') {
-            if (s === end && s > 0) { next = val.slice(0, s - 1) + val.slice(end); pos = s - 1; }
-            else { next = val.slice(0, s) + val.slice(end); pos = s; }
-        } else if (e.inputType === 'deleteContentForward') {
-            next = (s === end) ? val.slice(0, s) + val.slice(end + 1) : val.slice(0, s) + val.slice(end);
-        } else if (e.inputType === 'deleteByCut' || e.inputType === 'deleteContent') {
-            next = val.slice(0, s) + val.slice(end);
-        } else { return; }
-        hidden.value = next; render(); disp.setSelectionRange(pos, pos);
-    });
-    disp.addEventListener('input', function () { if (!masked) hidden.value = disp.value; });
-    if (eye) eye.addEventListener('click', function () { masked = !masked; render(); });
+    function sync() {
+        if (!masked) { hidden.value = disp.value; return; }
+        var oldVal = hidden.value, dispVal = disp.value;
+        var rawPos = typeof disp.selectionStart === 'number' ? disp.selectionStart : dispVal.length;
+        var firstNon = -1, lastNon = -1;
+        for (var i = 0; i < dispVal.length; i++) {
+            if (dispVal.charAt(i) !== '*') { if (firstNon === -1) firstNon = i; lastNon = i; }
+        }
+        var nextVal = oldVal, newPos = rawPos;
+        if (firstNon === -1) {
+            var newLen = dispVal.length, oldLen = oldVal.length, pos = Math.max(0, Math.min(rawPos, newLen));
+            if (newLen === 0) { nextVal = ''; newPos = 0; }
+            else if (newLen < oldLen) { nextVal = oldVal.slice(0, pos) + oldVal.slice(pos + (oldLen - newLen)); newPos = pos; }
+            else if (newLen > oldLen) { var add = newLen - oldLen, ins = Math.max(0, pos - add); nextVal = oldVal.slice(0, ins) + '*'.repeat(add) + oldVal.slice(ins); newPos = pos; }
+        } else {
+            var pre = firstNon, suf = dispVal.length - 1 - lastNon;
+            if (pre + suf > oldVal.length) suf = Math.max(0, oldVal.length - pre);
+            var insStr = dispVal.slice(firstNon, lastNon + 1);
+            nextVal = oldVal.slice(0, pre) + insStr + (suf > 0 ? oldVal.slice(oldVal.length - suf) : '');
+            newPos = pre + insStr.length;
+        }
+        hidden.value = nextVal;
+        render(newPos);
+    }
+    disp.addEventListener('input', sync);
+    disp.addEventListener('compositionend', sync);
+    if (eye) eye.addEventListener('click', function () { masked = !masked; render(hidden.value.length); });
 })();
 </script>
 </body>
