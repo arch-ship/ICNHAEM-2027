@@ -2411,3 +2411,23 @@ body.modal-open {
         height: 44px;
     }
 }
+
+/* ---------- V13: Distorted Image Captcha Styling ---------- */
+.captcha-img-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 46px;
+    border-radius: var(--radius-sm);
+    border: 1.5px dashed var(--maroon);
+    background: #fdf6ee;
+    overflow: hidden;
+    flex-shrink: 0;
+    user-select: none;
+}
+.captcha-img {
+    display: block;
+    width: 156px;
+    height: 46px;
+    object-fit: cover;
+}
