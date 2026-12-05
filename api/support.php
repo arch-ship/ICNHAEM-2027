@@ -1,29 +1,14 @@
 <?php
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/mailer.php';
 
-header('X-Content-Type-Options: nosniff');
-header('X-Frame-Options: DENY');
-header('Referrer-Policy: strict-origin-when-cross-origin');
-header('Content-Type: application/json');
-header('Cache-Control: no-store');
-
-if (session_status() === PHP_SESSION_NONE) {
-    session_set_cookie_params([
-        'lifetime' => 0,
-        'path'     => '/',
-        'httponly' => true,
-        'samesite' => 'Strict',
-        'secure'   => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
-    ]);
-    session_start();
-}
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
+sendSecurityHeaders(true);
+$csrfToken = startSecureSession('Lax', 3600);
+$ip = getClientIp();
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['csrf'])) {
-    echo json_encode(['csrf_token' => $_SESSION['csrf_token']]);
+    echo json_encode(['csrf_token' => $csrfToken]);
     exit;
 }
 
@@ -43,15 +28,9 @@ if (!empty($_POST['website'])) {
     echo json_encode(['success' => true, 'ticket_id' => 'ICNHAEM-TKT-0000']);
     exit;
 }
-$now = time();
-if (!empty($_SESSION['last_support']) && ($now - $_SESSION['last_support']) < 30) {
-    http_response_code(429);
-    echo json_encode(['success' => false, 'error' => 'Please wait 30 seconds before raising another ticket.']);
-    exit;
-}
 
 $name    = trim($_POST['name'] ?? '');
-$email   = trim($_POST['email'] ?? '');
+$email   = strtolower(trim($_POST['email'] ?? ''));
 $subject = trim($_POST['subject'] ?? 'General enquiry');
 $message = trim($_POST['message'] ?? '');
 
@@ -59,6 +38,29 @@ if ($name === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || $message === '
     http_response_code(400);
     echo json_encode(['success' => false, 'error' => 'Please fill in your name, a valid e-mail, and your message.']);
     exit;
+}
+if (strlen($message) > 5000) {
+    http_response_code(400);
+    echo json_encode(['success' => false, 'error' => 'Message is too long (maximum 5,000 characters).']);
+    exit;
+}
+
+try {
+    $pdo = getDB();
+    [$okIp, $waitIp] = rateLimitHit($pdo, 'support_ip', $ip, 5, 1800, 1800);
+    if (!$okIp) {
+        http_response_code(429);
+        echo json_encode(['success' => false, 'error' => 'Too many support requests from your network. Please wait ' . formatRetryWait($waitIp) . '.']);
+        exit;
+    }
+    [$okEm, $waitEm] = rateLimitHit($pdo, 'support_em', $email, 3, 1800, 1800);
+    if (!$okEm) {
+        http_response_code(429);
+        echo json_encode(['success' => false, 'error' => 'Too many support requests for this e-mail. Please wait ' . formatRetryWait($waitEm) . '.']);
+        exit;
+    }
+} catch (Throwable $ex) {
+    error_log('ICNHAEM support rl error: ' . $ex->getMessage());
 }
 
 $ticketId = 'ICNHAEM-TKT-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
@@ -68,7 +70,6 @@ try {
     $stmt = $pdo->prepare("INSERT INTO support_tickets (ticket_id, full_name, email, subject, message) VALUES (:tid, :n, :e, :s, :m)");
     $stmt->execute([':tid' => $ticketId, ':n' => $name, ':e' => $email, ':s' => $subject, ':m' => $message]);
 } catch (Throwable $ex) {
-    // Even if support_tickets table hasn't been imported yet, still send the support emails
     error_log('ICNHAEM support DB note: ' . $ex->getMessage());
 }
 
@@ -85,15 +86,14 @@ $adminBody    = "NEW SUPPORT TICKET — " . CONF_NAME . "\n\n"
               . "Message:\n$message\n";
 sendConferenceMail(SITE_EMAIL, $adminSubject, $adminBody, $email);
 
-// Confirmation Email to User
-$userSubject = CONF_NAME . ": Support Ticket Raised [$ticketId]";
-$userBody    = "Dear $safeName,\n\n"
-             . "We have received your support request for " . CONF_NAME . ".\n\n"
-             . "Ticket ID: $ticketId\n"
-             . "Subject:   $subject\n\n"
-             . "Our organizing team will review your query and get back to you shortly. Please quote your Ticket ID in any follow-up correspondence.\n\n"
-             . "Best regards,\n" . CONF_NAME . " Support Desk\n" . SITE_EMAIL . "\n";
-sendConferenceMail($email, $userSubject, $userBody);
+// Modern HTML Confirmation Email to User
+$userSubject = '[' . CONF_NAME . "] Support Ticket Raised ($ticketId)";
+$inner = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Dear <strong>' . htmlspecialchars($safeName, ENT_QUOTES, 'UTF-8') . '</strong>,</p>'
+       . '<p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#24292f;">We have received your support query for <strong>' . CONF_NAME . '</strong>.</p>'
+       . '<div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:14px 16px;margin:16px 0;font-size:13px;line-height:1.7;">'
+       . '<strong>Ticket ID:</strong> ' . htmlspecialchars($ticketId, ENT_QUOTES, 'UTF-8') . '<br>'
+       . '<strong>Subject:</strong> ' . htmlspecialchars($subject, ENT_QUOTES, 'UTF-8') . '</div>'
+       . '<p style="margin:0;font-size:13px;line-height:1.6;color:#57606a;">Our organizing team will review your query and respond shortly. Please mention your Ticket ID in any follow-up email.</p>';
+sendConferenceMail($email, $userSubject, buildModernEmailHtml('Support Ticket Received', $inner), '', true);
 
-$_SESSION['last_support'] = $now;
 echo json_encode(['success' => true, 'ticket_id' => $ticketId]);
