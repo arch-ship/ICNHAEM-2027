@@ -11,7 +11,7 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="assets/css/style.css?v=3.8">
+    <link rel="stylesheet" href="assets/css/style.css?v=3.9">
 </head>
 <body>
 
@@ -144,13 +144,17 @@
                             <div class="field">
                                 <label for="login_password_display">Password <span class="req">*</span></label>
                                 <div class="pw-field-row">
-                                    <input id="login_password_display" type="text" required placeholder="Enter your password" autocomplete="off" spellcheck="false">
+                                    <input id="login_password_display" type="text" required placeholder="Enter your password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
                                     <input id="login_password" name="password" type="hidden" value="">
                                     <div class="pw-ext-actions">
                                         <button type="button" class="pw-ext-btn" id="toggleLoginPw" title="Show/hide password" aria-label="Show or hide password">
                                             <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
                                         </button>
                                     </div>
+                                </div>
+                                </div>
+                                <div class="forgot-link-row">
+                                    <button type="button" class="text-link-btn" id="openForgotBtn">Forgot password?</button>
                                 </div>
                             </div>
                             <div class="field">
@@ -193,7 +197,7 @@
                             <div class="field">
                                 <label for="reg_password_display">Password <span class="req">*</span></label>
                                 <div class="pw-field-row">
-                                    <input id="reg_password_display" type="text" required minlength="6" placeholder="Enter password or click dice icon" autocomplete="off" spellcheck="false">
+                                    <input id="reg_password_display" type="text" required minlength="6" placeholder="Enter password or click dice icon" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
                                     <input id="reg_password" name="password" type="hidden" value="">
                                     <div class="pw-ext-actions">
                                         <button type="button" class="pw-ext-btn" id="toggleRegPw" title="Show/hide password" aria-label="Show or hide password">
@@ -230,6 +234,120 @@
                         </div>
                         <div class="form-footer">
                             <button type="submit" class="btn btn-primary" style="width:100%;">Create Account <span class="material-symbols-rounded" aria-hidden="true">person_add</span></button>
+                        </div>
+                    </form>
+
+                    <!-- Forgot Password Panel (2 Options: Reset Link OR One-Time Sign-In Code) -->
+                    <div id="forgotPanel" style="display:none;">
+                        <button type="button" class="recovery-back-btn" id="backToLoginBtn">
+                            <span class="material-symbols-rounded" aria-hidden="true">arrow_back</span> Back to Sign In
+                        </button>
+                        <span class="eyebrow">Account Recovery</span>
+                        <h3 class="panel-title" style="margin-bottom:6px;">Forgot Your Password?</h3>
+                        <p style="font-size:0.88rem; margin-bottom:10px;">Choose how you would like to regain access to your account:</p>
+
+                        <div class="recovery-options" role="tablist" aria-label="Recovery options">
+                            <button type="button" class="recovery-opt-btn active" id="optResetLinkBtn" role="tab" aria-selected="true">
+                                <span class="material-symbols-rounded" aria-hidden="true">link</span>
+                                <strong>1. Reset Link</strong>
+                                <span class="opt-desc">Receive a secure link via e-mail to set a new password.</span>
+                            </button>
+                            <button type="button" class="recovery-opt-btn" id="optLoginCodeBtn" role="tab" aria-selected="false">
+                                <span class="material-symbols-rounded" aria-hidden="true">pin</span>
+                                <strong>2. Sign-In Code</strong>
+                                <span class="opt-desc">Get a 6-digit code to sign in immediately without a password.</span>
+                            </button>
+                        </div>
+
+                        <!-- Option 1: Password Reset Link Form -->
+                        <form id="forgotLinkForm" novalidate>
+                            <input type="hidden" name="action" value="forgot_send_link">
+                            <input type="hidden" name="csrf_token" class="csrf-field" value="">
+                            <div class="form-grid" style="grid-template-columns:1fr;">
+                                <div class="field">
+                                    <label for="forgot_link_email">Registered e-mail address <span class="req">*</span></label>
+                                    <input id="forgot_link_email" name="email" type="email" required placeholder="you@university.edu" autocomplete="email">
+                                </div>
+                            </div>
+                            <div class="form-footer">
+                                <button type="submit" class="btn btn-primary" style="width:100%;">Send Password Reset Link <span class="material-symbols-rounded" aria-hidden="true">mail</span></button>
+                            </div>
+                        </form>
+
+                        <!-- Option 2: Sign-In With One-Time Code Form -->
+                        <form id="forgotCodeForm" style="display:none;" novalidate>
+                            <input type="hidden" name="action" value="login_with_code">
+                            <input type="hidden" name="csrf_token" class="csrf-field" value="">
+                            <div class="form-grid" style="grid-template-columns:1fr;">
+                                <div class="field">
+                                    <label for="forgot_code_email">Registered e-mail address <span class="req">*</span></label>
+                                    <div class="otp-row">
+                                        <input id="forgot_code_email" name="email" type="email" required placeholder="you@university.edu" autocomplete="email">
+                                        <button type="button" class="btn btn-ghost btn-small" id="sendLoginCodeBtn">Send Code</button>
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="forgot_code_input">6-Digit Sign-In Code <span class="req">*</span></label>
+                                    <input id="forgot_code_input" name="code" type="text" inputmode="numeric" maxlength="6" required placeholder="Enter 6-digit code from e-mail" autocomplete="one-time-code">
+                                </div>
+                            </div>
+                            <div class="form-footer">
+                                <button type="submit" class="btn btn-primary" style="width:100%;">Verify &amp; Sign In <span class="material-symbols-rounded" aria-hidden="true">login</span></button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Reset Password via Email Link Panel (Auto-opened from ?reset_token=...&email=...) -->
+                    <form id="resetLinkForm" style="display:none;" novalidate>
+                        <input type="hidden" name="action" value="reset_password_with_token">
+                        <input type="hidden" name="csrf_token" class="csrf-field" value="">
+                        <input type="hidden" name="reset_token" id="reset_token_hidden" value="">
+                        <input type="hidden" name="email" id="reset_email_hidden" value="">
+                        <span class="eyebrow">Password Reset</span>
+                        <h3 class="panel-title" style="margin-bottom:6px;">Set a New Password</h3>
+                        <p style="font-size:0.88rem; margin-bottom:16px;">Resetting password for <strong id="resetEmailLabel"></strong>.</p>
+                        <div class="form-grid" style="grid-template-columns:1fr;">
+                            <div class="field">
+                                <label for="reset_pw1_display">New Password <span class="req">*</span></label>
+                                <div class="pw-field-row">
+                                    <input id="reset_pw1_display" type="text" required placeholder="Enter new strong password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+                                    <input id="reset_pw1_hidden" name="password" type="hidden" value="">
+                                    <div class="pw-ext-actions">
+                                        <button type="button" class="pw-ext-btn" id="toggleResetPw1" title="Show/hide password" aria-label="Show or hide password">
+                                            <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
+                                        </button>
+                                        <button type="button" class="pw-ext-btn" id="genResetPwBtn" title="Generate random password" aria-label="Generate random password">
+                                            <span class="material-symbols-rounded" aria-hidden="true">casino</span>
+                                        </button>
+                                        <button type="button" class="pw-ext-btn pw-clear hidden" id="clearResetPwBtn" title="Clear password" aria-label="Clear generated password">
+                                            <span class="material-symbols-rounded" aria-hidden="true">close</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="pw-criteria" id="resetPwCriteria" aria-live="polite">
+                                    <div class="pw-crit-item" data-crit="len"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> 8+ characters</div>
+                                    <div class="pw-crit-item" data-crit="upper"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Uppercase (A–Z)</div>
+                                    <div class="pw-crit-item" data-crit="lower"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Lowercase (a–z)</div>
+                                    <div class="pw-crit-item" data-crit="num"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Number (0–9)</div>
+                                    <div class="pw-crit-item" data-crit="sym"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Special (@#$%!)</div>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label for="reset_pw2_display">Confirm New Password <span class="req">*</span></label>
+                                <div class="pw-field-row">
+                                    <input id="reset_pw2_display" type="text" required placeholder="Re-enter new password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+                                    <input id="reset_pw2_hidden" name="confirm_password" type="hidden" value="">
+                                    <div class="pw-ext-actions">
+                                        <button type="button" class="pw-ext-btn" id="toggleResetPw2" title="Show/hide password" aria-label="Show or hide password">
+                                            <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-footer">
+                            <button type="submit" class="btn btn-primary" style="width:100%;">Update Password <span class="material-symbols-rounded" aria-hidden="true">lock_reset</span></button>
+                            <button type="button" class="recovery-back-btn" id="cancelResetLinkBtn" style="margin:0 auto;">Back to Sign In</button>
                         </div>
                     </form>
                 </div>
@@ -273,6 +391,79 @@
 
         </div>
     </section>
+
+    <!-- Post-Code-Sign-In Pop-Up: Update Password or Later (Android-Browser Compatible) -->
+    <div class="portal-modal-backdrop" id="updatePwModal" role="dialog" aria-modal="true" aria-labelledby="updatePwModalTitle" aria-hidden="true">
+        <div class="portal-modal-card">
+            <div class="portal-modal-icon">
+                <span class="material-symbols-rounded" aria-hidden="true">key</span>
+            </div>
+
+            <!-- Step 1: Prompt with "Update Password" and "Later" buttons -->
+            <div id="modalPromptStep">
+                <span class="eyebrow">Signed In Successfully</span>
+                <h3 class="panel-title" id="updatePwModalTitle" style="margin-bottom:8px;">Update Your Password?</h3>
+                <p style="font-size:0.92rem; margin-bottom:4px;">You signed in using a one-time code. Would you like to set a new password now so you can sign in easily next time?</p>
+                <div class="portal-modal-actions">
+                    <button type="button" class="btn btn-primary" id="modalChooseUpdateBtn">Update Password</button>
+                    <button type="button" class="btn btn-ghost" id="modalLaterBtn">Later</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Update Password Form inside Modal -->
+            <form id="modalUpdateForm" style="display:none;" novalidate>
+                <input type="hidden" name="action" value="update_password">
+                <input type="hidden" name="csrf_token" class="csrf-field" value="">
+                <span class="eyebrow">Account Security</span>
+                <h3 class="panel-title" style="margin-bottom:8px;">Set Your New Password</h3>
+                <div class="alert alert-error" id="modalError" role="alert"></div>
+                <div class="alert alert-success" id="modalSuccess" role="status"></div>
+                <div class="form-grid" style="grid-template-columns:1fr;">
+                    <div class="field">
+                        <label for="modal_pw1_display">New Password <span class="req">*</span></label>
+                        <div class="pw-field-row">
+                            <input id="modal_pw1_display" type="text" required placeholder="Enter new strong password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+                            <input id="modal_pw1_hidden" name="password" type="hidden" value="">
+                            <div class="pw-ext-actions">
+                                <button type="button" class="pw-ext-btn" id="toggleModalPw1" title="Show/hide password" aria-label="Show or hide password">
+                                    <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
+                                </button>
+                                <button type="button" class="pw-ext-btn" id="genModalPwBtn" title="Generate random password" aria-label="Generate random password">
+                                    <span class="material-symbols-rounded" aria-hidden="true">casino</span>
+                                </button>
+                                <button type="button" class="pw-ext-btn pw-clear hidden" id="clearModalPwBtn" title="Clear password" aria-label="Clear generated password">
+                                    <span class="material-symbols-rounded" aria-hidden="true">close</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="pw-criteria" id="modalPwCriteria" aria-live="polite">
+                            <div class="pw-crit-item" data-crit="len"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> 8+ characters</div>
+                            <div class="pw-crit-item" data-crit="upper"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Uppercase (A–Z)</div>
+                            <div class="pw-crit-item" data-crit="lower"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Lowercase (a–z)</div>
+                            <div class="pw-crit-item" data-crit="num"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Number (0–9)</div>
+                            <div class="pw-crit-item" data-crit="sym"><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Special (@#$%!)</div>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="modal_pw2_display">Confirm New Password <span class="req">*</span></label>
+                        <div class="pw-field-row">
+                            <input id="modal_pw2_display" type="text" required placeholder="Re-enter new password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+                            <input id="modal_pw2_hidden" name="confirm_password" type="hidden" value="">
+                            <div class="pw-ext-actions">
+                                <button type="button" class="pw-ext-btn" id="toggleModalPw2" title="Show/hide password" aria-label="Show or hide password">
+                                    <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="portal-modal-actions">
+                    <button type="submit" class="btn btn-primary">Save Password</button>
+                    <button type="button" class="btn btn-ghost" id="modalLaterBtn2">Later</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </main>
 
 <footer class="site-footer">
@@ -339,10 +530,40 @@
     var dashView = document.getElementById('dashboardView');
     var authError = document.getElementById('authError');
     var authSuccess = document.getElementById('authSuccess');
+    var authTabs = document.getElementById('authTabs');
     var tabLogin = document.getElementById('tabLogin');
     var tabRegister = document.getElementById('tabRegister');
     var loginForm = document.getElementById('loginForm');
     var registerForm = document.getElementById('registerForm');
+
+    /* Forgot Password & Reset Link elements */
+    var openForgotBtn = document.getElementById('openForgotBtn');
+    var forgotPanel = document.getElementById('forgotPanel');
+    var backToLoginBtn = document.getElementById('backToLoginBtn');
+    var optResetLinkBtn = document.getElementById('optResetLinkBtn');
+    var optLoginCodeBtn = document.getElementById('optLoginCodeBtn');
+    var forgotLinkForm = document.getElementById('forgotLinkForm');
+    var forgotCodeForm = document.getElementById('forgotCodeForm');
+    var forgotLinkEmail = document.getElementById('forgot_link_email');
+    var forgotCodeEmail = document.getElementById('forgot_code_email');
+    var forgotCodeInput = document.getElementById('forgot_code_input');
+    var sendLoginCodeBtn = document.getElementById('sendLoginCodeBtn');
+
+    var resetLinkForm = document.getElementById('resetLinkForm');
+    var resetTokenHidden = document.getElementById('reset_token_hidden');
+    var resetEmailHidden = document.getElementById('reset_email_hidden');
+    var resetEmailLabel = document.getElementById('resetEmailLabel');
+    var cancelResetLinkBtn = document.getElementById('cancelResetLinkBtn');
+
+    /* Modal elements */
+    var updatePwModal = document.getElementById('updatePwModal');
+    var modalPromptStep = document.getElementById('modalPromptStep');
+    var modalUpdateForm = document.getElementById('modalUpdateForm');
+    var modalChooseUpdateBtn = document.getElementById('modalChooseUpdateBtn');
+    var modalLaterBtn = document.getElementById('modalLaterBtn');
+    var modalLaterBtn2 = document.getElementById('modalLaterBtn2');
+    var modalError = document.getElementById('modalError');
+    var modalSuccess = document.getElementById('modalSuccess');
 
     var captchaQuestion = document.getElementById('captchaQuestion');
     var regCaptchaQuestion = document.getElementById('regCaptchaQuestion');
@@ -361,7 +582,6 @@
     var regPwDisp   = document.getElementById('reg_password_display');
     var loginPwHidden = document.getElementById('login_password');
     var loginPwDisp   = document.getElementById('login_password_display');
-
     var genPwBtn = document.getElementById('genPwBtn');
     var clearPwBtn = document.getElementById('clearPwBtn');
     var toggleRegPw = document.getElementById('toggleRegPw');
@@ -375,60 +595,128 @@
         el.classList.toggle('is-valid', Boolean(ok));
     }
 
-    function checkStrongPassword(val) {
-        var cLen   = val.length >= 8;
-        var cUpper = /[A-Z]/.test(val);
-        var cLower = /[a-z]/.test(val);
-        var cNum   = /[0-9]/.test(val);
-        var cSym   = /[^A-Za-z0-9]/.test(val);
-        var map = { critLen: cLen, critUpper: cUpper, critLower: cLower, critNum: cNum, critSym: cSym };
-        Object.keys(map).forEach(function (id) {
-            var node = document.getElementById(id);
-            if (node) node.classList.toggle('met', map[id]);
-        });
-        return cLen && cUpper && cLower && cNum && cSym;
+    function evaluatePassword(val) {
+        return {
+            len:   val.length >= 8,
+            upper: /[A-Z]/.test(val),
+            lower: /[a-z]/.test(val),
+            num:   /[0-9]/.test(val),
+            sym:   /[^A-Za-z0-9]/.test(val)
+        };
     }
 
-    /* Live green border validation for standard fields */
+    function checkStrongPasswordFor(val, containerId) {
+        var r = evaluatePassword(val);
+        if (containerId === 'pwCriteria') {
+            var map = { critLen: r.len, critUpper: r.upper, critLower: r.lower, critNum: r.num, critSym: r.sym };
+            Object.keys(map).forEach(function (id) {
+                var node = document.getElementById(id);
+                if (node) node.classList.toggle('met', map[id]);
+            });
+        } else {
+            var box = document.getElementById(containerId);
+            if (box) {
+                ['len', 'upper', 'lower', 'num', 'sym'].forEach(function (k) {
+                    var item = box.querySelector('[data-crit="' + k + '"]');
+                    if (item) item.classList.toggle('met', r[k]);
+                });
+            }
+        }
+        return r.len && r.upper && r.lower && r.num && r.sym;
+    }
+
+    /* Live green border validation */
     loginEmail.addEventListener('input', function () { setValidState(loginEmail, emailRe.test(loginEmail.value.trim())); });
     loginCaptcha.addEventListener('input', function () { setValidState(loginCaptcha, /^\d+$/.test(loginCaptcha.value.trim())); });
     regName.addEventListener('input', function () { setValidState(regName, regName.value.trim().length >= 2); });
     regEmail.addEventListener('input', function () { setValidState(regEmail, emailRe.test(regEmail.value.trim())); });
     regOtp.addEventListener('input', function () { setValidState(regOtp, /^\d{6}$/.test(regOtp.value.trim())); });
     regCaptcha.addEventListener('input', function () { setValidState(regCaptcha, /^\d+$/.test(regCaptcha.value.trim())); });
+    forgotLinkEmail.addEventListener('input', function () { setValidState(forgotLinkEmail, emailRe.test(forgotLinkEmail.value.trim())); });
+    forgotCodeEmail.addEventListener('input', function () { setValidState(forgotCodeEmail, emailRe.test(forgotCodeEmail.value.trim())); });
+    forgotCodeInput.addEventListener('input', function () { setValidState(forgotCodeInput, /^\d{6}$/.test(forgotCodeInput.value.trim())); });
 
-    /* Asterisk (*) password masker + live validation callback */
+    /**
+     * Android-compatible '*' password masker using input-event diffing
+     * (works reliably on Desktop, Android Chrome, Gboard, and Samsung Keyboard).
+     */
     function bindAsteriskMask(disp, hidden, eyeBtn, onChange) {
         if (!disp || !hidden) return { set: function () {} };
         var masked = true;
-        function render() {
+
+        function render(cursorPos) {
             disp.value = masked ? '*'.repeat(hidden.value.length) : hidden.value;
             if (eyeBtn) eyeBtn.querySelector('span').textContent = masked ? 'visibility' : 'visibility_off';
+            if (typeof cursorPos === 'number' && document.activeElement === disp) {
+                try { disp.setSelectionRange(cursorPos, cursorPos); } catch (err) {}
+            }
             if (onChange) onChange(hidden.value);
         }
-        disp.addEventListener('beforeinput', function (e) {
-            if (!masked) return;
-            e.preventDefault();
-            var val = hidden.value, s = disp.selectionStart || 0, end = disp.selectionEnd || 0, next = val, pos = s;
-            if (e.inputType === 'insertText' || e.inputType === 'insertFromPaste') {
-                var ins = e.data || ''; next = val.slice(0, s) + ins + val.slice(end); pos = s + ins.length;
-            } else if (e.inputType === 'deleteContentBackward') {
-                if (s === end && s > 0) { next = val.slice(0, s - 1) + val.slice(end); pos = s - 1; }
-                else { next = val.slice(0, s) + val.slice(end); pos = s; }
-            } else if (e.inputType === 'deleteContentForward') {
-                next = (s === end) ? val.slice(0, s) + val.slice(end + 1) : val.slice(0, s) + val.slice(end);
-            } else if (e.inputType === 'deleteByCut' || e.inputType === 'deleteContent') {
-                next = val.slice(0, s) + val.slice(end);
-            } else { return; }
-            hidden.value = next; render(); disp.setSelectionRange(pos, pos);
-        });
-        disp.addEventListener('input', function () {
+
+        function syncFromInput() {
             if (!masked) {
                 hidden.value = disp.value;
                 if (onChange) onChange(hidden.value);
+                return;
             }
-        });
-        if (eyeBtn) eyeBtn.addEventListener('click', function () { masked = !masked; render(); });
+            var oldVal  = hidden.value;
+            var dispVal = disp.value;
+            var rawPos  = typeof disp.selectionStart === 'number' ? disp.selectionStart : dispVal.length;
+
+            var firstNon = -1, lastNon = -1;
+            for (var i = 0; i < dispVal.length; i++) {
+                if (dispVal.charAt(i) !== '*') {
+                    if (firstNon === -1) firstNon = i;
+                    lastNon = i;
+                }
+            }
+
+            var nextVal = oldVal;
+            var newPos  = rawPos;
+
+            if (firstNon === -1) {
+                var newLen = dispVal.length;
+                var oldLen = oldVal.length;
+                var pos = Math.max(0, Math.min(rawPos, newLen));
+                if (newLen === 0) {
+                    nextVal = '';
+                    newPos  = 0;
+                } else if (newLen < oldLen) {
+                    var deleted = oldLen - newLen;
+                    nextVal = oldVal.slice(0, pos) + oldVal.slice(pos + deleted);
+                    newPos  = pos;
+                } else if (newLen > oldLen) {
+                    var added = newLen - oldLen;
+                    var insertAt = Math.max(0, pos - added);
+                    nextVal = oldVal.slice(0, insertAt) + '*'.repeat(added) + oldVal.slice(insertAt);
+                    newPos  = pos;
+                }
+            } else {
+                var prefixStars = firstNon;
+                var suffixStars = dispVal.length - 1 - lastNon;
+                if (prefixStars + suffixStars > oldVal.length) {
+                    suffixStars = Math.max(0, oldVal.length - prefixStars);
+                }
+                var inserted = dispVal.slice(firstNon, lastNon + 1);
+                var tail = suffixStars > 0 ? oldVal.slice(oldVal.length - suffixStars) : '';
+                nextVal = oldVal.slice(0, prefixStars) + inserted + tail;
+                newPos  = prefixStars + inserted.length;
+            }
+
+            hidden.value = nextVal;
+            render(newPos);
+        }
+
+        disp.addEventListener('input', syncFromInput);
+        disp.addEventListener('compositionend', syncFromInput);
+
+        if (eyeBtn) {
+            eyeBtn.addEventListener('click', function () {
+                masked = !masked;
+                render(hidden.value.length);
+            });
+        }
+
         return {
             set: function (v, showPlain) {
                 hidden.value = v || '';
@@ -438,13 +726,86 @@
         };
     }
 
+    function generateStrongPassword(len) {
+        var upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ', lower = 'abcdefghijkmnopqrstuvwxyz', nums = '23456789', syms = '@#$%&*!?';
+        var all = upper + lower + nums + syms;
+        var chars = [
+            upper[Math.floor(Math.random() * upper.length)],
+            lower[Math.floor(Math.random() * lower.length)],
+            nums[Math.floor(Math.random() * nums.length)],
+            syms[Math.floor(Math.random() * syms.length)]
+        ];
+        for (var i = chars.length; i < len; i++) chars.push(all[Math.floor(Math.random() * all.length)]);
+        for (var j = chars.length - 1; j > 0; j--) {
+            var k = Math.floor(Math.random() * (j + 1));
+            var t = chars[j]; chars[j] = chars[k]; chars[k] = t;
+        }
+        return chars.join('');
+    }
+
+    /* Wire Sign In & Register password fields */
     bindAsteriskMask(loginPwDisp, loginPwHidden, toggleLoginPw, function (val) {
         setValidState(loginPwDisp, val.length >= 6);
     });
-
     var regMask = bindAsteriskMask(regPwDisp, regPwHidden, toggleRegPw, function (val) {
         if (!val) clearPwBtn.classList.add('hidden');
-        setValidState(regPwDisp, checkStrongPassword(val));
+        setValidState(regPwDisp, checkStrongPasswordFor(val, 'pwCriteria'));
+    });
+
+    /* Wire Reset-Link password fields */
+    var resetPw1Hidden = document.getElementById('reset_pw1_hidden');
+    var resetPw1Disp   = document.getElementById('reset_pw1_display');
+    var resetPw2Hidden = document.getElementById('reset_pw2_hidden');
+    var resetPw2Disp   = document.getElementById('reset_pw2_display');
+    var clearResetPwBtn = document.getElementById('clearResetPwBtn');
+
+    var resetPw1Mask = bindAsteriskMask(resetPw1Disp, resetPw1Hidden, document.getElementById('toggleResetPw1'), function (val) {
+        if (!val) clearResetPwBtn.classList.add('hidden');
+        setValidState(resetPw1Disp, checkStrongPasswordFor(val, 'resetPwCriteria'));
+        setValidState(resetPw2Disp, resetPw2Hidden.value.length > 0 && resetPw2Hidden.value === val);
+    });
+    var resetPw2Mask = bindAsteriskMask(resetPw2Disp, resetPw2Hidden, document.getElementById('toggleResetPw2'), function (val) {
+        setValidState(resetPw2Disp, val.length > 0 && val === resetPw1Hidden.value && checkStrongPasswordFor(resetPw1Hidden.value, 'resetPwCriteria'));
+    });
+    document.getElementById('genResetPwBtn').addEventListener('click', function () {
+        var pw = generateStrongPassword(12);
+        resetPw1Mask.set(pw, true);
+        resetPw2Mask.set(pw, true);
+        clearResetPwBtn.classList.remove('hidden');
+    });
+    clearResetPwBtn.addEventListener('click', function () {
+        resetPw1Mask.set('', false);
+        resetPw2Mask.set('', false);
+        clearResetPwBtn.classList.add('hidden');
+        resetPw1Disp.focus();
+    });
+
+    /* Wire Modal Update Password fields */
+    var modalPw1Hidden = document.getElementById('modal_pw1_hidden');
+    var modalPw1Disp   = document.getElementById('modal_pw1_display');
+    var modalPw2Hidden = document.getElementById('modal_pw2_hidden');
+    var modalPw2Disp   = document.getElementById('modal_pw2_display');
+    var clearModalPwBtn = document.getElementById('clearModalPwBtn');
+
+    var modalPw1Mask = bindAsteriskMask(modalPw1Disp, modalPw1Hidden, document.getElementById('toggleModalPw1'), function (val) {
+        if (!val) clearModalPwBtn.classList.add('hidden');
+        setValidState(modalPw1Disp, checkStrongPasswordFor(val, 'modalPwCriteria'));
+        setValidState(modalPw2Disp, modalPw2Hidden.value.length > 0 && modalPw2Hidden.value === val);
+    });
+    var modalPw2Mask = bindAsteriskMask(modalPw2Disp, modalPw2Hidden, document.getElementById('toggleModalPw2'), function (val) {
+        setValidState(modalPw2Disp, val.length > 0 && val === modalPw1Hidden.value && checkStrongPasswordFor(modalPw1Hidden.value, 'modalPwCriteria'));
+    });
+    document.getElementById('genModalPwBtn').addEventListener('click', function () {
+        var pw = generateStrongPassword(12);
+        modalPw1Mask.set(pw, true);
+        modalPw2Mask.set(pw, true);
+        clearModalPwBtn.classList.remove('hidden');
+    });
+    clearModalPwBtn.addEventListener('click', function () {
+        modalPw1Mask.set('', false);
+        modalPw2Mask.set('', false);
+        clearModalPwBtn.classList.add('hidden');
+        modalPw1Disp.focus();
     });
 
     function setCsrf(token) {
@@ -454,15 +815,63 @@
     function showSuccess(msg) { authError.classList.remove('show'); authSuccess.textContent = msg; authSuccess.classList.add('show'); }
     function hideAlerts() { authError.classList.remove('show'); authSuccess.classList.remove('show'); }
 
+    /* Auth Card View Switcher */
+    function showAuthPanel(panel) {
+        hideAlerts();
+        loginForm.style.display     = (panel === 'login') ? 'block' : 'none';
+        registerForm.style.display  = (panel === 'register') ? 'block' : 'none';
+        forgotPanel.style.display   = (panel === 'forgot') ? 'block' : 'none';
+        resetLinkForm.style.display = (panel === 'reset_link') ? 'block' : 'none';
+        authTabs.style.display      = (panel === 'login' || panel === 'register') ? 'inline-flex' : 'none';
+        tabLogin.classList.toggle('active', panel === 'login');
+        tabRegister.classList.toggle('active', panel === 'register');
+    }
+
+    tabLogin.addEventListener('click', function () { showAuthPanel('login'); });
+    tabRegister.addEventListener('click', function () { showAuthPanel('register'); });
+    backToLoginBtn.addEventListener('click', function () { showAuthPanel('login'); });
+    cancelResetLinkBtn.addEventListener('click', function () {
+        if (window.history && window.history.replaceState) {
+            window.history.replaceState({}, document.title, location.pathname);
+        }
+        showAuthPanel('login');
+    });
+
+    openForgotBtn.addEventListener('click', function () {
+        var typedEmail = (loginEmail.value || '').trim();
+        if (typedEmail && emailRe.test(typedEmail)) {
+            forgotLinkEmail.value = typedEmail; setValidState(forgotLinkEmail, true);
+            forgotCodeEmail.value = typedEmail; setValidState(forgotCodeEmail, true);
+        }
+        showAuthPanel('forgot');
+    });
+
+    /* Forgot Password 2-Option Toggle */
+    optResetLinkBtn.addEventListener('click', function () {
+        hideAlerts();
+        optResetLinkBtn.classList.add('active');
+        optResetLinkBtn.setAttribute('aria-selected', 'true');
+        optLoginCodeBtn.classList.remove('active');
+        optLoginCodeBtn.setAttribute('aria-selected', 'false');
+        forgotLinkForm.style.display = 'block';
+        forgotCodeForm.style.display = 'none';
+    });
+    optLoginCodeBtn.addEventListener('click', function () {
+        hideAlerts();
+        optLoginCodeBtn.classList.add('active');
+        optLoginCodeBtn.setAttribute('aria-selected', 'true');
+        optResetLinkBtn.classList.remove('active');
+        optResetLinkBtn.setAttribute('aria-selected', 'false');
+        forgotCodeForm.style.display = 'block';
+        forgotLinkForm.style.display = 'none';
+    });
+
     /* Separate Expiring Captchas (auto-refresh every 3 minutes) */
     var captchaTimers = { login: null, register: null };
     function scheduleCaptchaRefresh(form, seconds) {
         if (captchaTimers[form]) clearTimeout(captchaTimers[form]);
-        captchaTimers[form] = setTimeout(function () {
-            loadCaptcha(form);
-        }, (seconds || 180) * 1000);
+        captchaTimers[form] = setTimeout(function () { loadCaptcha(form); }, (seconds || 180) * 1000);
     }
-
     function loadCaptcha(form) {
         var target = (form === 'register') ? regCaptchaQuestion : captchaQuestion;
         var input  = (form === 'register') ? regCaptcha : loginCaptcha;
@@ -479,23 +888,10 @@
                 if (target) target.textContent = (form === 'register') ? '5 + 6 = ?' : '3 + 4 = ?';
             });
     }
-
     refreshCaptchaBtn.addEventListener('click', function () { loadCaptcha('login'); });
     if (refreshRegCaptchaBtn) refreshRegCaptchaBtn.addEventListener('click', function () { loadCaptcha('register'); });
 
-    /* Tabs */
-    tabLogin.addEventListener('click', function () {
-        tabLogin.classList.add('active'); tabRegister.classList.remove('active');
-        loginForm.style.display = 'block'; registerForm.style.display = 'none';
-        hideAlerts();
-    });
-    tabRegister.addEventListener('click', function () {
-        tabRegister.classList.add('active'); tabLogin.classList.remove('active');
-        registerForm.style.display = 'block'; loginForm.style.display = 'none';
-        hideAlerts();
-    });
-
-    /* Email OTP Sender */
+    /* Create Account Email OTP Sender */
     sendOtpBtn.addEventListener('click', function () {
         hideAlerts();
         var emailVal = (regEmail.value || '').trim();
@@ -516,15 +912,179 @@
             .finally(function () { sendOtpBtn.disabled = false; sendOtpBtn.textContent = 'Send OTP'; });
     });
 
-    /* Random Password Generator */
-    function generateStrongPassword(len) {
-        var upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ', lower = 'abcdefghijkmnopqrstuvwxyz', nums = '23456789', syms = '@#$%&*!?';
-        var all = upper + lower + nums + syms;
-        var chars = [upper[Math.floor(Math.random() * upper.length)], lower[Math.floor(Math.random() * lower.length)], nums[Math.floor(Math.random() * nums.length)], syms[Math.floor(Math.random() * syms.length)]];
-        for (var i = chars.length; i < len; i++) chars.push(all[Math.floor(Math.random() * all.length)]);
-        for (var j = chars.length - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var t = chars[j]; chars[j] = chars[k]; chars[k] = t; }
-        return chars.join('');
+    /* Forgot Password Option 1: Send Reset Link */
+    forgotLinkForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        hideAlerts();
+        if (!forgotLinkForm.reportValidity()) return;
+        var btn = forgotLinkForm.querySelector('[type="submit"]');
+        if (btn) btn.disabled = true;
+        fetch('api/auth.php', { method: 'POST', body: new FormData(forgotLinkForm), credentials: 'same-origin' })
+            .then(function (r) { return r.json().catch(function () { throw new Error('Password reset requires Hostinger PHP/SMTP hosting.'); }); })
+            .then(function (d) {
+                if (d.success) showSuccess(d.message || 'Password reset link sent to your e-mail.');
+                else showError(d.error || 'Could not send password reset link.');
+            })
+            .catch(function (err) { showError(err.message); })
+            .finally(function () { if (btn) btn.disabled = false; });
+    });
+
+    /* Forgot Password Option 2: Send 6-Digit Sign-In Code */
+    sendLoginCodeBtn.addEventListener('click', function () {
+        hideAlerts();
+        var emailVal = (forgotCodeEmail.value || '').trim();
+        if (!emailRe.test(emailVal)) { showError('Please enter your registered e-mail address first.'); return; }
+        sendLoginCodeBtn.disabled = true;
+        sendLoginCodeBtn.textContent = 'Sending...';
+        var fd = new FormData();
+        fd.append('action', 'forgot_send_code');
+        fd.append('email', emailVal);
+        fd.append('csrf_token', document.querySelector('.csrf-field').value);
+        fetch('api/auth.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(function (r) { return r.json().catch(function () { throw new Error('Sign-in code requires Hostinger PHP/SMTP hosting.'); }); })
+            .then(function (d) {
+                if (d.success) {
+                    showSuccess(d.message || 'Sign-in code sent to your e-mail.');
+                    forgotCodeInput.focus();
+                } else {
+                    showError(d.error || 'Could not send sign-in code.');
+                }
+            })
+            .catch(function (err) { showError(err.message); })
+            .finally(function () { sendLoginCodeBtn.disabled = false; sendLoginCodeBtn.textContent = 'Send Code'; });
+    });
+
+    /* Forgot Password Option 2: Verify 6-Digit Code & Sign In */
+    forgotCodeForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        hideAlerts();
+        if (!forgotCodeForm.reportValidity()) return;
+        var btn = forgotCodeForm.querySelector('[type="submit"]');
+        if (btn) btn.disabled = true;
+        fetch('api/auth.php', { method: 'POST', body: new FormData(forgotCodeForm), credentials: 'same-origin' })
+            .then(function (r) { return r.json().catch(function () { throw new Error('Sign-in requires Hostinger PHP/MySQL hosting.'); }); })
+            .then(function (data) {
+                if (data.success && data.user) {
+                    loadDashboard(data.user, Boolean(data.show_password_prompt));
+                } else {
+                    showError(data.error || 'Invalid or expired sign-in code.');
+                }
+            })
+            .catch(function (err) { showError(err.message); })
+            .finally(function () { if (btn) btn.disabled = false; });
+    });
+
+    /* Complete Password Reset from Email Link */
+    resetLinkForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        hideAlerts();
+        if (!checkStrongPasswordFor(resetPw1Hidden.value, 'resetPwCriteria')) {
+            showError('Please enter a strong password that fulfills all 5 mandatory criteria.');
+            resetPw1Disp.focus();
+            return;
+        }
+        if (resetPw1Hidden.value !== resetPw2Hidden.value) {
+            showError('Passwords do not match. Please re-enter carefully.');
+            resetPw2Disp.focus();
+            return;
+        }
+        var btn = resetLinkForm.querySelector('[type="submit"]');
+        if (btn) btn.disabled = true;
+        fetch('api/auth.php', { method: 'POST', body: new FormData(resetLinkForm), credentials: 'same-origin' })
+            .then(function (r) { return r.json().catch(function () { throw new Error('Password reset requires Hostinger PHP/MySQL hosting.'); }); })
+            .then(function (d) {
+                if (d.login_captcha_question) captchaQuestion.textContent = d.login_captcha_question;
+                if (d.success) {
+                    if (window.history && window.history.replaceState) {
+                        window.history.replaceState({}, document.title, location.pathname);
+                    }
+                    loginEmail.value = resetEmailHidden.value;
+                    setValidState(loginEmail, true);
+                    showAuthPanel('login');
+                    showSuccess(d.message || 'Password updated! Please sign in with your new password.');
+                } else {
+                    showError(d.error || 'Could not reset password.');
+                }
+            })
+            .catch(function (err) { showError(err.message); })
+            .finally(function () { if (btn) btn.disabled = false; });
+    });
+
+    /* Post-Code-Login Update Password Pop-Up Controls */
+    function openUpdatePwModal() {
+        modalError.classList.remove('show');
+        modalSuccess.classList.remove('show');
+        modalPromptStep.style.display = 'block';
+        modalUpdateForm.style.display = 'none';
+        modalPw1Mask.set('', false);
+        modalPw2Mask.set('', false);
+        clearModalPwBtn.classList.add('hidden');
+        updatePwModal.classList.add('open');
+        updatePwModal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('modal-open');
     }
+
+    function closeUpdatePwModal(dismissServerFlag) {
+        updatePwModal.classList.remove('open');
+        updatePwModal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('modal-open');
+        if (dismissServerFlag) {
+            var fd = new FormData();
+            fd.append('action', 'dismiss_pw_prompt');
+            fd.append('csrf_token', document.querySelector('.csrf-field').value);
+            fetch('api/auth.php', { method: 'POST', body: fd, credentials: 'same-origin' }).catch(function () {});
+        }
+    }
+
+    modalChooseUpdateBtn.addEventListener('click', function () {
+        modalPromptStep.style.display = 'none';
+        modalUpdateForm.style.display = 'block';
+        setTimeout(function () { modalPw1Disp.focus(); }, 60);
+    });
+    modalLaterBtn.addEventListener('click', function () { closeUpdatePwModal(true); });
+    modalLaterBtn2.addEventListener('click', function () { closeUpdatePwModal(true); });
+    updatePwModal.addEventListener('click', function (e) {
+        if (e.target === updatePwModal) closeUpdatePwModal(true);
+    });
+
+    modalUpdateForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        modalError.classList.remove('show');
+        modalSuccess.classList.remove('show');
+        if (!checkStrongPasswordFor(modalPw1Hidden.value, 'modalPwCriteria')) {
+            modalError.textContent = 'Please enter a strong password that fulfills all 5 mandatory criteria.';
+            modalError.classList.add('show');
+            modalPw1Disp.focus();
+            return;
+        }
+        if (modalPw1Hidden.value !== modalPw2Hidden.value) {
+            modalError.textContent = 'Passwords do not match. Please re-enter carefully.';
+            modalError.classList.add('show');
+            modalPw2Disp.focus();
+            return;
+        }
+        var btn = modalUpdateForm.querySelector('[type="submit"]');
+        if (btn) btn.disabled = true;
+        fetch('api/auth.php', { method: 'POST', body: new FormData(modalUpdateForm), credentials: 'same-origin' })
+            .then(function (r) { return r.json().catch(function () { throw new Error('Update failed.'); }); })
+            .then(function (d) {
+                if (d.success) {
+                    modalSuccess.textContent = d.message || 'Password updated successfully!';
+                    modalSuccess.classList.add('show');
+                    setTimeout(function () { closeUpdatePwModal(false); }, 1400);
+                } else {
+                    modalError.textContent = d.error || 'Could not update password.';
+                    modalError.classList.add('show');
+                }
+            })
+            .catch(function (err) {
+                modalError.textContent = err.message;
+                modalError.classList.add('show');
+            })
+            .finally(function () { if (btn) btn.disabled = false; });
+    });
+
+    /* Random Password Generator on Create Account */
     genPwBtn.addEventListener('click', function () {
         regMask.set(generateStrongPassword(12), true);
         clearPwBtn.classList.remove('hidden');
@@ -553,11 +1113,15 @@
     }
     function esc(str) { var d = document.createElement('div'); d.textContent = str || ''; return d.innerHTML; }
 
-    function loadDashboard(user) {
+    function loadDashboard(user, showPwPrompt) {
         authView.style.display = 'none';
         dashView.style.display = 'block';
         document.getElementById('userWelcome').textContent = 'Welcome, ' + (user.full_name || 'Participant');
         document.getElementById('userEmailLabel').textContent = user.email || '';
+
+        if (showPwPrompt) {
+            openUpdatePwModal();
+        }
 
         fetch('api/auth.php?action=submissions', { credentials: 'same-origin' })
             .then(function (r) { return r.json(); })
@@ -596,7 +1160,7 @@
     function submitAuth(form) {
         hideAlerts();
         if (!form.reportValidity()) return;
-        if (form === registerForm && !checkStrongPassword(regPwHidden.value)) {
+        if (form === registerForm && !checkStrongPasswordFor(regPwHidden.value, 'pwCriteria')) {
             showError('Please enter a strong password that fulfills all 5 mandatory criteria.');
             regPwDisp.focus();
             return;
@@ -617,7 +1181,7 @@
                     scheduleCaptchaRefresh('register', 180);
                 }
                 if (data.success && data.user) {
-                    loadDashboard(data.user);
+                    loadDashboard(data.user, Boolean(data.show_password_prompt));
                 } else {
                     showError(data.error || 'Authentication failed.');
                 }
@@ -630,6 +1194,7 @@
     registerForm.addEventListener('submit', function (e) { e.preventDefault(); submitAuth(registerForm); });
 
     document.getElementById('logoutBtn').addEventListener('click', function () {
+        closeUpdatePwModal(false);
         var fd = new FormData();
         fd.append('action', 'logout');
         fd.append('csrf_token', document.querySelector('.csrf-field').value);
@@ -642,8 +1207,14 @@
             .finally(function () {
                 dashView.style.display = 'none';
                 authView.style.display = 'grid';
+                showAuthPanel('login');
             });
     });
+
+    /* Detect ?reset_token=...&email=... from password reset link */
+    var params = new URLSearchParams(window.location.search);
+    var urlToken = (params.get('reset_token') || '').trim();
+    var urlEmail = (params.get('email') || '').trim();
 
     /* Initial session + separate expiring captchas */
     fetch('api/auth.php?action=me', { credentials: 'same-origin' })
@@ -659,11 +1230,28 @@
                 regCaptchaQuestion.textContent = data.register_captcha_question;
                 scheduleCaptchaRefresh('register', ttl);
             }
-            if (data.logged_in && data.user) loadDashboard(data.user);
+            if (urlToken && urlEmail) {
+                resetTokenHidden.value = urlToken;
+                resetEmailHidden.value = urlEmail;
+                resetEmailLabel.textContent = urlEmail;
+                dashView.style.display = 'none';
+                authView.style.display = 'grid';
+                showAuthPanel('reset_link');
+                return;
+            }
+            if (data.logged_in && data.user) {
+                loadDashboard(data.user, Boolean(data.show_password_prompt));
+            }
         })
         .catch(function () {
             captchaQuestion.textContent = '3 + 4 = ?';
             regCaptchaQuestion.textContent = '5 + 6 = ?';
+            if (urlToken && urlEmail) {
+                resetTokenHidden.value = urlToken;
+                resetEmailHidden.value = urlEmail;
+                resetEmailLabel.textContent = urlEmail;
+                showAuthPanel('reset_link');
+            }
         });
 })();
 </script>
