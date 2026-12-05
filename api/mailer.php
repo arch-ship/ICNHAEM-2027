@@ -39,7 +39,7 @@ function buildModernEmailHtml(string $heading, string $innerHtml, string $footer
     return '<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
-<body style="margin:0;padding:0;background-color:#f6f8fa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#24292f;">
+<body style="margin:0;padding:0;background-color:#f6f8fa;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif;color:#24292f;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f6f8fa;padding:32px 16px;">
     <tr>
       <td align="center">
@@ -112,7 +112,7 @@ function sendConferenceMail(string $to, string $subject, string $body, string $r
                 $headers .= "Content-Transfer-Encoding: base64\r\n\r\n";
 
                 $encodedBody = chunk_split(base64_encode($body));
-                fwrite($sock, $headers . $encodedBody . "\r\n.\r\n");
+                fwrite($sock, $headers . rtrim($encodedBody) . "\r\n.\r\n");
                 $sentResp = smtpRead($sock);
                 smtpCmd($sock, "QUIT", [221]);
                 fclose($sock);
