@@ -1,12 +1,14 @@
--- ICNHAEM-2027 Database Schema (Hardened Security + Participant Portal + Admin)
--- Import this file into your Hostinger MySQL database via phpMyAdmin
+-- ICNHAEM-2027 Database Schema (Complete: 14-Day Sessions, Device Notifications, Auth Preferences, Support Tickets)
+-- Import or run new statements in Hostinger phpMyAdmin (PHP files also auto-create/migrate safely)
 
 CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     full_name VARCHAR(255) NOT NULL,
     email VARCHAR(255) NOT NULL UNIQUE,
-    password_hash VARCHAR(255) NOT NULL
+    password_hash VARCHAR(255) NOT NULL,
+    auth_method ENUM('password','otp') NOT NULL DEFAULT 'password',
+    has_password TINYINT(1) NOT NULL DEFAULT 1
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS abstracts (
@@ -77,7 +79,10 @@ CREATE TABLE IF NOT EXISTS support_tickets (
     subject VARCHAR(255) NOT NULL,
     message TEXT NOT NULL,
     status ENUM('open','resolved') NOT NULL DEFAULT 'open',
-    INDEX idx_tickets_email (email)
+    resolution_note TEXT DEFAULT NULL,
+    closed_at DATETIME DEFAULT NULL,
+    INDEX idx_tickets_email (email),
+    INDEX idx_tickets_status (status)
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS password_resets (
@@ -99,4 +104,27 @@ CREATE TABLE IF NOT EXISTS rate_limits (
     attempts INT NOT NULL DEFAULT 0,
     window_start INT NOT NULL,
     blocked_until INT NOT NULL DEFAULT 0
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_sessions (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    token_hash CHAR(64) NOT NULL UNIQUE,
+    user_id INT NOT NULL,
+    ua_hash CHAR(64) NOT NULL,
+    last_active_at DATETIME NOT NULL,
+    expires_at DATETIME NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_usess_user (user_id),
+    INDEX idx_usess_exp (expires_at)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS device_tokens (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    token_hash CHAR(64) NOT NULL UNIQUE,
+    email VARCHAR(255) NOT NULL,
+    user_id INT DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    last_seen_at DATETIME NOT NULL,
+    INDEX idx_dev_email (email),
+    INDEX idx_dev_user (user_id)
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
