@@ -201,8 +201,34 @@ if ($isAdmin) {
                            . '<strong>Abstract ID:</strong> ' . htmlspecialchars($row['temp_id'], ENT_QUOTES, 'UTF-8') . '<br>'
                            . '<strong>Title:</strong> ' . htmlspecialchars($row['abstract_title'], ENT_QUOTES, 'UTF-8') . '</div>'
                            . '<div style="text-align:center;margin:20px 0 8px;">'
-                           . '<a href="https://icnhaem2027.com/registration.html" style="display:inline-block;background:#7A1216;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:10px 22px;border-radius:6px;">Complete Registration</a></div>';
+                           . '<a href="https://icnhaem2027.com/registration" style="display:inline-block;background:#7A1216;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:10px 22px;border-radius:6px;">Complete Registration</a></div>';
                     sendConferenceMail($row['email'], $sub, buildModernEmailHtml('Abstract Accepted', $inner), '', true);
+                }
+            } elseif ($table === 'abstracts' && $status === 'rejected') {
+                $q = $pdo->prepare("SELECT full_name, email, temp_id, abstract_title FROM abstracts WHERE id = :id LIMIT 1");
+                $q->execute([':id' => $id]);
+                if ($row = $q->fetch()) {
+                    $sub = '[' . CONF_NAME . '] Abstract Review Update - ' . $row['temp_id'];
+                    $inner = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Dear <strong>' . htmlspecialchars($row['full_name'], ENT_QUOTES, 'UTF-8') . '</strong>,</p>'
+                           . '<p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#24292f;">Thank you for submitting your abstract to <strong>' . CONF_NAME . '</strong>. Following peer review by the scientific committee, we regret to inform you that this abstract was <strong>not accepted</strong> for presentation.</p>'
+                           . '<div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:14px 16px;margin:16px 0;font-size:13px;line-height:1.7;">'
+                           . '<strong>Abstract ID:</strong> ' . htmlspecialchars($row['temp_id'], ENT_QUOTES, 'UTF-8') . '<br>'
+                           . '<strong>Title:</strong> ' . htmlspecialchars($row['abstract_title'], ENT_QUOTES, 'UTF-8') . '</div>'
+                           . '<p style="margin:0;font-size:13px;line-height:1.6;color:#57606a;">You are still welcome to attend the conference as a participant. For any questions, please contact ' . htmlspecialchars(SITE_EMAIL, ENT_QUOTES, 'UTF-8') . '.</p>';
+                    sendConferenceMail($row['email'], $sub, buildModernEmailHtml('Abstract Review Update', $inner), '', true);
+                }
+            } elseif ($table === 'registrations' && $status === 'rejected') {
+                $q = $pdo->prepare("SELECT full_name, email, reg_temp_id, transaction_id FROM registrations WHERE id = :id LIMIT 1");
+                $q->execute([':id' => $id]);
+                if ($row = $q->fetch()) {
+                    $sub = '[' . CONF_NAME . '] Registration Verification Update - ' . $row['reg_temp_id'];
+                    $inner = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Dear <strong>' . htmlspecialchars($row['full_name'], ENT_QUOTES, 'UTF-8') . '</strong>,</p>'
+                           . '<p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#24292f;">We could not verify the payment or supporting proof for your <strong>' . CONF_NAME . '</strong> registration, so it has been marked as <strong>not approved</strong>.</p>'
+                           . '<div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:14px 16px;margin:16px 0;font-size:13px;line-height:1.7;">'
+                           . '<strong>Registration ID:</strong> ' . htmlspecialchars($row['reg_temp_id'], ENT_QUOTES, 'UTF-8') . '<br>'
+                           . '<strong>Transaction ID:</strong> ' . htmlspecialchars($row['transaction_id'], ENT_QUOTES, 'UTF-8') . '</div>'
+                           . '<p style="margin:0;font-size:13px;line-height:1.6;color:#57606a;">Please re-verify your payment proof or reply to ' . htmlspecialchars(SITE_EMAIL, ENT_QUOTES, 'UTF-8') . ' with the correct receipt so we can assist you.</p>';
+                    sendConferenceMail($row['email'], $sub, buildModernEmailHtml('Registration Verification Update', $inner), '', true);
                 }
             }
         }
@@ -239,16 +265,16 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/css/style.css?v=4.2">
+    <link rel="stylesheet" href="../assets/css/style.css?v=4.3">
 </head>
 <body>
 <header class="site-header">
     <div class="container header-inner">
-        <a href="../index.html" class="brand">
+        <a href="../" class="brand">
             <img src="../assets/images/bhu-emblem.png" alt="BHU Logo" class="brand-logo-full">
         </a>
         <div style="display:flex; align-items:center; gap:10px;">
-            <a href="../index.html" class="btn btn-ghost btn-small">View Site</a>
+            <a href="../" class="btn btn-ghost btn-small">View Site</a>
             <?php if ($isAdmin): ?>
                 <a href="admin.php?logout=1" class="btn btn-primary btn-small">Sign Out</a>
             <?php endif; ?>
@@ -260,7 +286,7 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 <section class="page-hero">
     <div class="container">
         <div class="page-hero-top">
-            <div class="breadcrumb"><a href="../index.html">Home</a><span>/</span>Admin Panel</div>
+            <div class="breadcrumb"><a href="../">Home</a><span>/</span>Admin Panel</div>
             <span class="page-conf-tag">ICNHAEM-2027 · Control Desk</span>
         </div>
         <h1>Organizing Committee Control Desk</h1>
@@ -366,7 +392,13 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
                 $accCount = count(array_filter($abstracts, fn($a) => $a['status'] === 'accepted'));
                 $confCount = count(array_filter($registrations, fn($r) => $r['status'] === 'confirmed'));
                 $openTickets = count(array_filter($tickets, fn($t) => ($t['status'] ?? 'open') === 'open'));
-                $totalFees = array_sum(array_map(fn($r) => is_numeric($r['fee_paid']) ? (float)$r['fee_paid'] : 0, $registrations));
+                $confirmedRegs = array_filter($registrations, fn($r) => ($r['status'] ?? '') === 'confirmed');
+                $totalInr = array_sum(array_map(fn($r) => (strtoupper((string)($r['currency'] ?? 'INR')) !== 'USD' && is_numeric($r['fee_paid'])) ? (float)$r['fee_paid'] : 0, $confirmedRegs));
+                $totalUsd = array_sum(array_map(fn($r) => (strtoupper((string)($r['currency'] ?? 'INR')) === 'USD' && is_numeric($r['fee_paid'])) ? (float)$r['fee_paid'] : 0, $confirmedRegs));
+                $feeSummaryParts = [];
+                if ($totalInr > 0 || $totalUsd == 0) $feeSummaryParts[] = '₹' . number_format($totalInr);
+                if ($totalUsd > 0) $feeSummaryParts[] = '$' . number_format($totalUsd);
+                $feeSummaryText = implode(' + ', $feeSummaryParts);
             ?>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:24px;">
                 <div>
@@ -388,14 +420,35 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
                 <div class="stat"><div class="stat-value"><?php echo count($abstracts); ?></div><div class="stat-label">Total Abstracts</div></div>
                 <div class="stat"><div class="stat-value"><?php echo $accCount; ?></div><div class="stat-label">Accepted Abstracts</div></div>
                 <div class="stat"><div class="stat-value"><?php echo count($registrations); ?></div><div class="stat-label">Total Registrations</div></div>
-                <div class="stat"><div class="stat-value"><?php echo $confCount; ?></div><div class="stat-label">Confirmed (₹<?php echo number_format($totalFees); ?>)</div></div>
+                <div class="stat"><div class="stat-value"><?php echo $confCount; ?></div><div class="stat-label">Confirmed (<?php echo h($feeSummaryText); ?>)</div></div>
                 <div class="stat"><div class="stat-value"><?php echo $openTickets; ?> / <?php echo count($tickets); ?></div><div class="stat-label">Open Support Tickets</div></div>
             </div>
 
-            <div class="committee-tabs" style="margin-bottom:18px;">
-                <a href="admin.php?tab=abstracts" class="tab-btn <?php echo $activeTab === 'abstracts' ? 'active' : ''; ?>">Abstracts (<?php echo count($abstracts); ?>)</a>
-                <a href="admin.php?tab=registrations" class="tab-btn <?php echo $activeTab === 'registrations' ? 'active' : ''; ?>">Registrations (<?php echo count($registrations); ?>)</a>
-                <a href="admin.php?tab=tickets" class="tab-btn <?php echo $activeTab === 'tickets' ? 'active' : ''; ?>">Support Tickets (<?php echo $openTickets; ?> open)</a>
+            <div class="committee-toolbar" style="margin-bottom:18px;">
+                <div class="committee-tabs">
+                    <a href="admin.php?tab=abstracts" class="tab-btn <?php echo $activeTab === 'abstracts' ? 'active' : ''; ?>">Abstracts (<?php echo count($abstracts); ?>)</a>
+                    <a href="admin.php?tab=registrations" class="tab-btn <?php echo $activeTab === 'registrations' ? 'active' : ''; ?>">Registrations (<?php echo count($registrations); ?>)</a>
+                    <a href="admin.php?tab=tickets" class="tab-btn <?php echo $activeTab === 'tickets' ? 'active' : ''; ?>">Support Tickets (<?php echo $openTickets; ?> open)</a>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                    <input type="search" id="adminTableSearch" class="committee-search" placeholder="Search ID, name, e-mail, title..." aria-label="Search current admin table">
+                    <select id="adminStatusFilter" aria-label="Filter by status" style="min-width:155px;">
+                        <option value="">All Statuses</option>
+                        <?php if ($activeTab === 'abstracts'): ?>
+                            <option value="pending">Pending</option>
+                            <option value="accepted">Accepted</option>
+                            <option value="rejected">Rejected</option>
+                        <?php elseif ($activeTab === 'registrations'): ?>
+                            <option value="pending">Pending</option>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="rejected">Rejected</option>
+                        <?php else: ?>
+                            <option value="open">Open</option>
+                            <option value="resolved">Closed</option>
+                        <?php endif; ?>
+                    </select>
+                    <span id="adminRowCount" style="font-size:0.82rem; font-weight:700; color:var(--muted);"></span>
+                </div>
             </div>
 
             <?php if ($activeTab === 'abstracts'): ?>
@@ -409,7 +462,7 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
                                 <tr><td colspan="5" style="text-align:center; color:var(--muted);">No abstracts submitted yet.</td></tr>
                             <?php endif; ?>
                             <?php foreach ($abstracts as $a): ?>
-                                <tr>
+                                <tr class="admin-data-row" data-status="<?php echo h(strtolower((string)$a['status'])); ?>">
                                     <td><strong><?php echo h($a['temp_id']); ?></strong><br><small style="color:var(--muted);"><?php echo h(substr($a['created_at'], 0, 10)); ?></small></td>
                                     <td><strong><?php echo h($a['full_name']); ?></strong><br><small><?php echo h($a['email']); ?> · <?php echo h($a['mobile']); ?></small><br><small style="color:var(--muted);"><?php echo h($a['institute']); ?></small></td>
                                     <td><?php echo h($a['abstract_title']); ?><br><small style="color:var(--muted);"><?php echo h($a['presentation_preference']); ?></small></td>
@@ -443,7 +496,7 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
                                 <tr><td colspan="5" style="text-align:center; color:var(--muted);">No registrations submitted yet.</td></tr>
                             <?php endif; ?>
                             <?php foreach ($registrations as $r): ?>
-                                <tr>
+                                <tr class="admin-data-row" data-status="<?php echo h(strtolower((string)$r['status'])); ?>">
                                     <td><strong><?php echo h($r['reg_temp_id']); ?></strong><br><small style="color:var(--muted);"><?php echo h(substr($r['created_at'], 0, 10)); ?></small></td>
                                     <td><strong><?php echo h($r['full_name']); ?></strong><br><small><?php echo h($r['email']); ?> · <?php echo h($r['mobile']); ?></small><br><small style="color:var(--muted);"><?php echo h($r['institute']); ?></small></td>
                                     <td><strong><?php echo h($r['fee_category']); ?></strong><br><small><?php echo h($r['currency'] . ' ' . $r['fee_paid']); ?> · Txn: <?php echo h($r['transaction_id']); ?></small><?php if ($r['abstract_id']): ?><br><small>Abs ID: <?php echo h($r['abstract_id']); ?></small><?php endif; ?></td>
@@ -481,7 +534,7 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
                             <?php endif; ?>
                             <?php foreach ($tickets as $t): ?>
                                 <?php $isOpenTkt = (($t['status'] ?? 'open') === 'open'); ?>
-                                <tr>
+                                <tr class="admin-data-row" data-status="<?php echo h(strtolower((string)($t['status'] ?? 'open'))); ?>">
                                     <td>
                                         <strong><?php echo h($t['ticket_id']); ?></strong><br>
                                         <small style="color:var(--muted);"><?php echo h(substr((string)$t['created_at'], 0, 16)); ?></small>
@@ -593,6 +646,31 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     if (eye) eye.addEventListener('click', function () { masked = !masked; render(hidden.value.length); });
 })();
 </script>
-<script src="../assets/js/smart-select.js?v=4.2" defer></script>
+<script src="../assets/js/smart-select.js?v=4.3" defer></script>
+<script>
+(function () {
+    var search = document.getElementById('adminTableSearch');
+    var filter = document.getElementById('adminStatusFilter');
+    var countEl = document.getElementById('adminRowCount');
+    var rows = Array.prototype.slice.call(document.querySelectorAll('tr.admin-data-row'));
+    if (!rows.length) return;
+    function applyFilter() {
+        var q = (search ? search.value : '').trim().toLowerCase();
+        var st = (filter ? filter.value : '').trim().toLowerCase();
+        var shown = 0;
+        rows.forEach(function (tr) {
+            var matchText = !q || tr.textContent.toLowerCase().indexOf(q) !== -1;
+            var matchSt = !st || (tr.getAttribute('data-status') || '') === st;
+            var ok = matchText && matchSt;
+            tr.style.display = ok ? '' : 'none';
+            if (ok) shown++;
+        });
+        if (countEl) countEl.textContent = 'Showing ' + shown + ' of ' + rows.length;
+    }
+    if (search) search.addEventListener('input', applyFilter);
+    if (filter) filter.addEventListener('change', applyFilter);
+    applyFilter();
+})();
+</script>
 </body>
 </html>
