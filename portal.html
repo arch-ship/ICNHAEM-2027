@@ -22,7 +22,8 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="assets/css/style.css?v=4.5">
+    <link rel="stylesheet" href="assets/css/style.css?v=4.6">
+    <style>input[type="password"]::-ms-reveal,input[type="password"]::-ms-clear{display:none;}</style>
 </head>
 <body>
 
@@ -151,7 +152,7 @@
                         </div>
 
                         <!-- Sign In with Password Form -->
-                        <form id="loginForm" novalidate>
+                        <form id="loginForm" action="api/auth.php" method="POST" novalidate>
                             <input type="hidden" name="action" value="login">
                             <input type="hidden" name="csrf_token" class="csrf-field" value="">
                             <div class="form-grid" style="grid-template-columns:1fr;">
@@ -160,10 +161,9 @@
                                     <input id="login_identifier" name="identifier" type="text" required placeholder="you@university.edu or ICNHAEM-ABS-0001" autocomplete="username">
                                 </div>
                                 <div class="field">
-                                    <label for="login_password_display">Password <span class="req">*</span></label>
+                                    <label for="login_password">Password <span class="req">*</span></label>
                                     <div class="pw-field-row">
-                                        <input id="login_password_display" type="text" required placeholder="Enter your password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
-                                        <input id="login_password" name="password" type="hidden" value="">
+                                        <input id="login_password" name="password" type="password" required placeholder="Enter your password" autocomplete="current-password" autocapitalize="none" spellcheck="false">
                                         <div class="pw-ext-actions">
                                             <button type="button" class="pw-ext-btn" id="toggleLoginPw" title="Show/hide password" aria-label="Show or hide password">
                                                 <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
@@ -219,7 +219,7 @@
                     </div>
 
                     <!-- CREATE ACCOUNT FORM (With Radio Choice: Password vs One-Time E-mail Code) -->
-                    <form id="registerForm" style="display:none;" novalidate>
+                    <form id="registerForm" action="api/auth.php" method="POST" style="display:none;" novalidate>
                         <input type="hidden" name="action" value="register">
                         <input type="hidden" name="csrf_token" class="csrf-field" value="">
                         <div class="form-grid" style="grid-template-columns:1fr;">
@@ -262,10 +262,9 @@
                             </div>
 
                             <div class="field" id="regPasswordFieldWrap">
-                                <label for="reg_password_display">Password <span class="req">*</span></label>
+                                <label for="reg_password">Password <span class="req">*</span></label>
                                 <div class="pw-field-row">
-                                    <input id="reg_password_display" type="text" required placeholder="Enter password or click dice icon" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
-                                    <input id="reg_password" name="password" type="hidden" value="">
+                                    <input id="reg_password" name="password" type="password" required placeholder="Enter password or click dice icon" autocomplete="new-password" autocapitalize="none" spellcheck="false">
                                     <div class="pw-ext-actions">
                                         <button type="button" class="pw-ext-btn" id="toggleRegPw" title="Show/hide password" aria-label="Show or hide password">
                                             <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
@@ -379,10 +378,9 @@
                         <p style="font-size:0.88rem; margin-bottom:16px;">Resetting password for <strong id="resetEmailLabel"></strong>.</p>
                         <div class="form-grid" style="grid-template-columns:1fr;">
                             <div class="field">
-                                <label for="reset_pw1_display">New Password <span class="req">*</span></label>
+                                <label for="reset_pw1">New Password <span class="req">*</span></label>
                                 <div class="pw-field-row">
-                                    <input id="reset_pw1_display" type="text" required placeholder="Enter new strong password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
-                                    <input id="reset_pw1_hidden" name="password" type="hidden" value="">
+                                    <input id="reset_pw1" name="password" type="password" required placeholder="Enter new strong password" autocomplete="new-password" autocapitalize="none" spellcheck="false">
                                     <div class="pw-ext-actions">
                                         <button type="button" class="pw-ext-btn" id="toggleResetPw1" title="Show/hide password" aria-label="Show or hide password">
                                             <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
@@ -404,10 +402,9 @@
                                 </div>
                             </div>
                             <div class="field">
-                                <label for="reset_pw2_display">Confirm New Password <span class="req">*</span></label>
+                                <label for="reset_pw2">Confirm New Password <span class="req">*</span></label>
                                 <div class="pw-field-row">
-                                    <input id="reset_pw2_display" type="text" required placeholder="Re-enter new password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
-                                    <input id="reset_pw2_hidden" name="confirm_password" type="hidden" value="">
+                                    <input id="reset_pw2" name="confirm_password" type="password" required placeholder="Re-enter new password" autocomplete="new-password" autocapitalize="none" spellcheck="false">
                                     <div class="pw-ext-actions">
                                         <button type="button" class="pw-ext-btn" id="toggleResetPw2" title="Show/hide password" aria-label="Show or hide password">
                                             <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
@@ -513,10 +510,9 @@
                             <div id="prefSetPwWrap" style="display:none; margin-top:14px;">
                                 <div class="form-grid" style="grid-template-columns:1fr;">
                                     <div class="field">
-                                        <label for="pref_pw1_display">Create Strong Password <span class="req">*</span></label>
+                                        <label for="pref_pw1">Create Strong Password <span class="req">*</span></label>
                                         <div class="pw-field-row">
-                                            <input id="pref_pw1_display" type="text" placeholder="8+ chars strong password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
-                                            <input id="pref_pw1_hidden" name="password" type="hidden" value="">
+                                            <input id="pref_pw1" name="password" type="password" placeholder="8+ chars strong password" autocomplete="new-password" autocapitalize="none" spellcheck="false">
                                             <div class="pw-ext-actions">
                                                 <button type="button" class="pw-ext-btn" id="togglePrefPw1" aria-label="Show or hide password">
                                                     <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
@@ -525,10 +521,9 @@
                                         </div>
                                     </div>
                                     <div class="field">
-                                        <label for="pref_pw2_display">Confirm Password <span class="req">*</span></label>
+                                        <label for="pref_pw2">Confirm Password <span class="req">*</span></label>
                                         <div class="pw-field-row">
-                                            <input id="pref_pw2_display" type="text" placeholder="Re-enter password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
-                                            <input id="pref_pw2_hidden" name="confirm_password" type="hidden" value="">
+                                            <input id="pref_pw2" name="confirm_password" type="password" placeholder="Re-enter password" autocomplete="new-password" autocapitalize="none" spellcheck="false">
                                             <div class="pw-ext-actions">
                                                 <button type="button" class="pw-ext-btn" id="togglePrefPw2" aria-label="Show or hide password">
                                                     <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
@@ -552,10 +547,9 @@
                             <h3 class="panel-title" id="changePwTitle" style="font-size:1.1rem;">Change Password</h3>
                             <div class="form-grid" style="grid-template-columns:1fr;">
                                 <div class="field" id="currentPwFieldWrap">
-                                    <label for="chg_cur_pw_display">Current Password <span class="req">*</span></label>
+                                    <label for="chg_cur_pw">Current Password <span class="req">*</span></label>
                                     <div class="pw-field-row">
-                                        <input id="chg_cur_pw_display" type="text" placeholder="Enter current password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
-                                        <input id="chg_cur_pw_hidden" name="current_password" type="hidden" value="">
+                                        <input id="chg_cur_pw" name="current_password" type="password" placeholder="Enter current password" autocomplete="current-password" autocapitalize="none" spellcheck="false">
                                         <div class="pw-ext-actions">
                                             <button type="button" class="pw-ext-btn" id="toggleChgCurPw" aria-label="Show or hide password">
                                                 <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
@@ -564,10 +558,9 @@
                                     </div>
                                 </div>
                                 <div class="field">
-                                    <label for="chg_new_pw1_display">New Password <span class="req">*</span></label>
+                                    <label for="chg_new_pw1">New Password <span class="req">*</span></label>
                                     <div class="pw-field-row">
-                                        <input id="chg_new_pw1_display" type="text" required placeholder="Enter strong password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
-                                        <input id="chg_new_pw1_hidden" name="password" type="hidden" value="">
+                                        <input id="chg_new_pw1" name="password" type="password" required placeholder="Enter strong password" autocomplete="new-password" autocapitalize="none" spellcheck="false">
                                         <div class="pw-ext-actions">
                                             <button type="button" class="pw-ext-btn" id="toggleChgNewPw1" aria-label="Show or hide password">
                                                 <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
@@ -586,10 +579,9 @@
                                     </div>
                                 </div>
                                 <div class="field">
-                                    <label for="chg_new_pw2_display">Confirm New Password <span class="req">*</span></label>
+                                    <label for="chg_new_pw2">Confirm New Password <span class="req">*</span></label>
                                     <div class="pw-field-row">
-                                        <input id="chg_new_pw2_display" type="text" required placeholder="Re-enter new password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
-                                        <input id="chg_new_pw2_hidden" name="confirm_password" type="hidden" value="">
+                                        <input id="chg_new_pw2" name="confirm_password" type="password" required placeholder="Re-enter new password" autocomplete="new-password" autocapitalize="none" spellcheck="false">
                                         <div class="pw-ext-actions">
                                             <button type="button" class="pw-ext-btn" id="toggleChgNewPw2" aria-label="Show or hide password">
                                                 <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
@@ -662,10 +654,9 @@
                 <div class="alert alert-success" id="modalSuccess" role="status"></div>
                 <div class="form-grid" style="grid-template-columns:1fr;">
                     <div class="field">
-                        <label for="modal_pw1_display">New Password <span class="req">*</span></label>
+                        <label for="modal_pw1">New Password <span class="req">*</span></label>
                         <div class="pw-field-row">
-                            <input id="modal_pw1_display" type="text" required placeholder="Enter new strong password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
-                            <input id="modal_pw1_hidden" name="password" type="hidden" value="">
+                            <input id="modal_pw1" name="password" type="password" required placeholder="Enter new strong password" autocomplete="new-password" autocapitalize="none" spellcheck="false">
                             <div class="pw-ext-actions">
                                 <button type="button" class="pw-ext-btn" id="toggleModalPw1" title="Show/hide password" aria-label="Show or hide password">
                                     <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
@@ -687,10 +678,9 @@
                         </div>
                     </div>
                     <div class="field">
-                        <label for="modal_pw2_display">Confirm New Password <span class="req">*</span></label>
+                        <label for="modal_pw2">Confirm New Password <span class="req">*</span></label>
                         <div class="pw-field-row">
-                            <input id="modal_pw2_display" type="text" required placeholder="Re-enter new password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
-                            <input id="modal_pw2_hidden" name="confirm_password" type="hidden" value="">
+                            <input id="modal_pw2" name="confirm_password" type="password" required placeholder="Re-enter new password" autocomplete="new-password" autocapitalize="none" spellcheck="false">
                             <div class="pw-ext-actions">
                                 <button type="button" class="pw-ext-btn" id="toggleModalPw2" title="Show/hide password" aria-label="Show or hide password">
                                     <span class="material-symbols-rounded" aria-hidden="true">visibility</span>
@@ -764,7 +754,7 @@
     </div>
 </footer>
 
-<script src="assets/js/main.js?v=4.5" defer></script>
+<script src="assets/js/main.js?v=4.6" defer></script>
 <script>
 (function () {
     'use strict';
@@ -857,9 +847,9 @@
     var regCaptcha = document.getElementById('reg_captcha');
 
     var regPwHidden = document.getElementById('reg_password');
-    var regPwDisp   = document.getElementById('reg_password_display');
+    var regPwDisp   = regPwHidden;
     var loginPwHidden = document.getElementById('login_password');
-    var loginPwDisp   = document.getElementById('login_password_display');
+    var loginPwDisp   = loginPwHidden;
     var genPwBtn = document.getElementById('genPwBtn');
     var clearPwBtn = document.getElementById('clearPwBtn');
     var toggleRegPw = document.getElementById('toggleRegPw');
@@ -909,7 +899,7 @@
     }
 
     /* Live green border validation */
-    loginIdentifier.addEventListener('input', function () { setValidState(loginIdentifier, isValidIdentifier(loginIdentifier.value.trim())); });
+    ['input', 'change'].forEach(function (ev) { loginIdentifier.addEventListener(ev, function () { setValidState(loginIdentifier, isValidIdentifier(loginIdentifier.value.trim())); }); });
     otpLoginIdentifier.addEventListener('input', function () { setValidState(otpLoginIdentifier, isValidIdentifier(otpLoginIdentifier.value.trim())); });
     otpLoginCode.addEventListener('input', function () { setValidState(otpLoginCode, /^\d{6}$/.test(otpLoginCode.value.trim())); });
     loginCaptcha.addEventListener('input', function () { setValidState(loginCaptcha, /^[A-Za-z0-9]{5}$/.test(loginCaptcha.value.trim())); });
@@ -923,84 +913,34 @@
     chgNewEmail.addEventListener('input', function () { setValidState(chgNewEmail, emailRe.test(chgNewEmail.value.trim())); });
     chgEmailOtp.addEventListener('input', function () { setValidState(chgEmailOtp, /^\d{6}$/.test(chgEmailOtp.value.trim())); });
 
-    /* Android-compatible '*' password masker */
-    function bindAsteriskMask(disp, hidden, eyeBtn, onChange) {
-        if (!disp || !hidden) return { set: function () {} };
-        var masked = true;
+    /* Native Password Field Toggle (Full Google Password Manager / Autofill Support) */
+    function bindPasswordField(input, eyeBtn, onChange) {
+        if (!input) return { set: function () {} };
+        var visible = false;
 
-        function render(cursorPos) {
-            disp.value = masked ? '*'.repeat(hidden.value.length) : hidden.value;
-            if (eyeBtn) eyeBtn.querySelector('span').textContent = masked ? 'visibility' : 'visibility_off';
-            if (typeof cursorPos === 'number' && document.activeElement === disp) {
-                try { disp.setSelectionRange(cursorPos, cursorPos); } catch (err) {}
-            }
-            if (onChange) onChange(hidden.value);
+        function render() {
+            input.type = visible ? 'text' : 'password';
+            if (eyeBtn) eyeBtn.querySelector('span').textContent = visible ? 'visibility_off' : 'visibility';
+            if (onChange) onChange(input.value);
         }
 
-        function syncFromInput() {
-            if (!masked) {
-                hidden.value = disp.value;
-                if (onChange) onChange(hidden.value);
-                return;
-            }
-            var oldVal  = hidden.value;
-            var dispVal = disp.value;
-            var rawPos  = typeof disp.selectionStart === 'number' ? disp.selectionStart : dispVal.length;
-
-            var firstNon = -1, lastNon = -1;
-            for (var i = 0; i < dispVal.length; i++) {
-                if (dispVal.charAt(i) !== '*') {
-                    if (firstNon === -1) firstNon = i;
-                    lastNon = i;
-                }
-            }
-
-            var nextVal = oldVal;
-            var newPos  = rawPos;
-
-            if (firstNon === -1) {
-                var newLen = dispVal.length;
-                var oldLen = oldVal.length;
-                var pos = Math.max(0, Math.min(rawPos, newLen));
-                if (newLen === 0) {
-                    nextVal = ''; newPos = 0;
-                } else if (newLen < oldLen) {
-                    nextVal = oldVal.slice(0, pos) + oldVal.slice(pos + (oldLen - newLen));
-                    newPos  = pos;
-                } else if (newLen > oldLen) {
-                    var added = newLen - oldLen;
-                    var insertAt = Math.max(0, pos - added);
-                    nextVal = oldVal.slice(0, insertAt) + '*'.repeat(added) + oldVal.slice(insertAt);
-                    newPos  = pos;
-                }
-            } else {
-                var prefixStars = firstNon;
-                var suffixStars = dispVal.length - 1 - lastNon;
-                if (prefixStars + suffixStars > oldVal.length) {
-                    suffixStars = Math.max(0, oldVal.length - prefixStars);
-                }
-                var inserted = dispVal.slice(firstNon, lastNon + 1);
-                var tail = suffixStars > 0 ? oldVal.slice(oldVal.length - suffixStars) : '';
-                nextVal = oldVal.slice(0, prefixStars) + inserted + tail;
-                newPos  = prefixStars + inserted.length;
-            }
-
-            hidden.value = nextVal;
-            render(newPos);
+        function handleChange() {
+            if (onChange) onChange(input.value);
         }
 
-        disp.addEventListener('input', syncFromInput);
-        disp.addEventListener('compositionend', syncFromInput);
+        input.addEventListener('input', handleChange);
+        input.addEventListener('change', handleChange);
         if (eyeBtn) {
             eyeBtn.addEventListener('click', function () {
-                masked = !masked;
-                render(hidden.value.length);
+                visible = !visible;
+                render();
+                input.focus();
             });
         }
         return {
             set: function (v, showPlain) {
-                hidden.value = v || '';
-                if (typeof showPlain === 'boolean') masked = !showPlain;
+                input.value = v || '';
+                if (typeof showPlain === 'boolean') visible = showPlain;
                 render();
             }
         };
@@ -1023,28 +963,28 @@
         return chars.join('');
     }
 
-    /* Wire all password fields with Android-safe '*' masker */
-    bindAsteriskMask(loginPwDisp, loginPwHidden, toggleLoginPw, function (val) {
+    /* Wire all native password fields */
+    bindPasswordField(loginPwDisp, toggleLoginPw, function (val) {
         setValidState(loginPwDisp, val.length >= 6);
     });
-    var regMask = bindAsteriskMask(regPwDisp, regPwHidden, toggleRegPw, function (val) {
+    var regMask = bindPasswordField(regPwDisp, toggleRegPw, function (val) {
         if (!val) clearPwBtn.classList.add('hidden');
         setValidState(regPwDisp, checkStrongPasswordFor(val, 'pwCriteria'));
     });
 
     /* Reset Link password fields */
-    var resetPw1Hidden = document.getElementById('reset_pw1_hidden');
-    var resetPw1Disp   = document.getElementById('reset_pw1_display');
-    var resetPw2Hidden = document.getElementById('reset_pw2_hidden');
-    var resetPw2Disp   = document.getElementById('reset_pw2_display');
+    var resetPw1Hidden = document.getElementById('reset_pw1');
+    var resetPw1Disp   = resetPw1Hidden;
+    var resetPw2Hidden = document.getElementById('reset_pw2');
+    var resetPw2Disp   = resetPw2Hidden;
     var clearResetPwBtn = document.getElementById('clearResetPwBtn');
 
-    var resetPw1Mask = bindAsteriskMask(resetPw1Disp, resetPw1Hidden, document.getElementById('toggleResetPw1'), function (val) {
+    var resetPw1Mask = bindPasswordField(resetPw1Disp, document.getElementById('toggleResetPw1'), function (val) {
         if (!val) clearResetPwBtn.classList.add('hidden');
         setValidState(resetPw1Disp, checkStrongPasswordFor(val, 'resetPwCriteria'));
         setValidState(resetPw2Disp, resetPw2Hidden.value.length > 0 && resetPw2Hidden.value === val);
     });
-    var resetPw2Mask = bindAsteriskMask(resetPw2Disp, resetPw2Hidden, document.getElementById('toggleResetPw2'), function (val) {
+    var resetPw2Mask = bindPasswordField(resetPw2Disp, document.getElementById('toggleResetPw2'), function (val) {
         setValidState(resetPw2Disp, val.length > 0 && val === resetPw1Hidden.value && checkStrongPasswordFor(resetPw1Hidden.value, 'resetPwCriteria'));
     });
     document.getElementById('genResetPwBtn').addEventListener('click', function () {
@@ -1058,18 +998,18 @@
     });
 
     /* Modal password fields */
-    var modalPw1Hidden = document.getElementById('modal_pw1_hidden');
-    var modalPw1Disp   = document.getElementById('modal_pw1_display');
-    var modalPw2Hidden = document.getElementById('modal_pw2_hidden');
-    var modalPw2Disp   = document.getElementById('modal_pw2_display');
+    var modalPw1Hidden = document.getElementById('modal_pw1');
+    var modalPw1Disp   = modalPw1Hidden;
+    var modalPw2Hidden = document.getElementById('modal_pw2');
+    var modalPw2Disp   = modalPw2Hidden;
     var clearModalPwBtn = document.getElementById('clearModalPwBtn');
 
-    var modalPw1Mask = bindAsteriskMask(modalPw1Disp, modalPw1Hidden, document.getElementById('toggleModalPw1'), function (val) {
+    var modalPw1Mask = bindPasswordField(modalPw1Disp, document.getElementById('toggleModalPw1'), function (val) {
         if (!val) clearModalPwBtn.classList.add('hidden');
         setValidState(modalPw1Disp, checkStrongPasswordFor(val, 'modalPwCriteria'));
         setValidState(modalPw2Disp, modalPw2Hidden.value.length > 0 && modalPw2Hidden.value === val);
     });
-    var modalPw2Mask = bindAsteriskMask(modalPw2Disp, modalPw2Hidden, document.getElementById('toggleModalPw2'), function (val) {
+    var modalPw2Mask = bindPasswordField(modalPw2Disp, document.getElementById('toggleModalPw2'), function (val) {
         setValidState(modalPw2Disp, val.length > 0 && val === modalPw1Hidden.value && checkStrongPasswordFor(modalPw1Hidden.value, 'modalPwCriteria'));
     });
     document.getElementById('genModalPwBtn').addEventListener('click', function () {
@@ -1083,26 +1023,26 @@
     });
 
     /* Account Settings: Preference inline password + Change Password fields */
-    var prefPw1Hidden = document.getElementById('pref_pw1_hidden');
-    var prefPw1Disp   = document.getElementById('pref_pw1_display');
-    var prefPw2Hidden = document.getElementById('pref_pw2_hidden');
-    var prefPw2Disp   = document.getElementById('pref_pw2_display');
-    var prefPw1Mask = bindAsteriskMask(prefPw1Disp, prefPw1Hidden, document.getElementById('togglePrefPw1'));
-    var prefPw2Mask = bindAsteriskMask(prefPw2Disp, prefPw2Hidden, document.getElementById('togglePrefPw2'));
+    var prefPw1Hidden = document.getElementById('pref_pw1');
+    var prefPw1Disp   = prefPw1Hidden;
+    var prefPw2Hidden = document.getElementById('pref_pw2');
+    var prefPw2Disp   = prefPw2Hidden;
+    var prefPw1Mask = bindPasswordField(prefPw1Disp, document.getElementById('togglePrefPw1'));
+    var prefPw2Mask = bindPasswordField(prefPw2Disp, document.getElementById('togglePrefPw2'));
 
-    var chgCurPwHidden  = document.getElementById('chg_cur_pw_hidden');
-    var chgCurPwDisp    = document.getElementById('chg_cur_pw_display');
-    var chgNewPw1Hidden = document.getElementById('chg_new_pw1_hidden');
-    var chgNewPw1Disp   = document.getElementById('chg_new_pw1_display');
-    var chgNewPw2Hidden = document.getElementById('chg_new_pw2_hidden');
-    var chgNewPw2Disp   = document.getElementById('chg_new_pw2_display');
+    var chgCurPwHidden  = document.getElementById('chg_cur_pw');
+    var chgCurPwDisp    = chgCurPwHidden;
+    var chgNewPw1Hidden = document.getElementById('chg_new_pw1');
+    var chgNewPw1Disp   = chgNewPw1Hidden;
+    var chgNewPw2Hidden = document.getElementById('chg_new_pw2');
+    var chgNewPw2Disp   = chgNewPw2Hidden;
 
-    var chgCurMask = bindAsteriskMask(chgCurPwDisp, chgCurPwHidden, document.getElementById('toggleChgCurPw'));
-    var chgNew1Mask = bindAsteriskMask(chgNewPw1Disp, chgNewPw1Hidden, document.getElementById('toggleChgNewPw1'), function (val) {
+    var chgCurMask = bindPasswordField(chgCurPwDisp, document.getElementById('toggleChgCurPw'));
+    var chgNew1Mask = bindPasswordField(chgNewPw1Disp, document.getElementById('toggleChgNewPw1'), function (val) {
         setValidState(chgNewPw1Disp, checkStrongPasswordFor(val, 'chgPwCriteria'));
         setValidState(chgNewPw2Disp, chgNewPw2Hidden.value.length > 0 && chgNewPw2Hidden.value === val);
     });
-    var chgNew2Mask = bindAsteriskMask(chgNewPw2Disp, chgNewPw2Hidden, document.getElementById('toggleChgNewPw2'), function (val) {
+    var chgNew2Mask = bindPasswordField(chgNewPw2Disp, document.getElementById('toggleChgNewPw2'), function (val) {
         setValidState(chgNewPw2Disp, val.length > 0 && val === chgNewPw1Hidden.value && checkStrongPasswordFor(chgNewPw1Hidden.value, 'chgPwCriteria'));
     });
     document.getElementById('genChgPwBtn').addEventListener('click', function () {
