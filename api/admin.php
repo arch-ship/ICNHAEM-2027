@@ -262,10 +262,11 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Panel | ICNHAEM-2027</title>
+    <link rel="icon" type="image/png" href="../assets/images/bhu-emblem.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/css/style.css?v=4.3">
+    <link rel="stylesheet" href="../assets/css/style.css?v=4.5">
 </head>
 <body>
 <header class="site-header">
@@ -273,7 +274,7 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
         <a href="../" class="brand">
             <img src="../assets/images/bhu-emblem.png" alt="BHU Logo" class="brand-logo-full">
         </a>
-        <div style="display:flex; align-items:center; gap:10px;">
+        <div class="admin-header-actions">
             <a href="../" class="btn btn-ghost btn-small">View Site</a>
             <?php if ($isAdmin): ?>
                 <a href="admin.php?logout=1" class="btn btn-primary btn-small">Sign Out</a>
@@ -400,15 +401,15 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
                 if ($totalUsd > 0) $feeSummaryParts[] = '$' . number_format($totalUsd);
                 $feeSummaryText = implode(' + ', $feeSummaryParts);
             ?>
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:24px;">
+            <div class="admin-top-bar">
                 <div>
                     <span class="eyebrow">ICNHAEM-2027 Control Desk</span>
                     <h1 class="section-title" style="margin:0;">Submissions, Registrations &amp; Support</h1>
                 </div>
-                <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                    <a href="admin.php?export=abstracts" class="btn btn-ghost btn-small">Export Abstracts CSV</a>
-                    <a href="admin.php?export=registrations" class="btn btn-ghost btn-small">Export Registrations CSV</a>
-                    <a href="admin.php?export=tickets" class="btn btn-primary btn-small">Export Tickets CSV</a>
+                <div class="admin-export-bar">
+                    <a href="admin.php?export=abstracts" class="btn btn-ghost btn-small"><span class="material-symbols-rounded" aria-hidden="true">download</span> Abstracts CSV</a>
+                    <a href="admin.php?export=registrations" class="btn btn-ghost btn-small"><span class="material-symbols-rounded" aria-hidden="true">download</span> Registrations CSV</a>
+                    <a href="admin.php?export=tickets" class="btn btn-primary btn-small"><span class="material-symbols-rounded" aria-hidden="true">download</span> Tickets CSV</a>
                 </div>
             </div>
 
@@ -430,7 +431,7 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
                     <a href="admin.php?tab=registrations" class="tab-btn <?php echo $activeTab === 'registrations' ? 'active' : ''; ?>">Registrations (<?php echo count($registrations); ?>)</a>
                     <a href="admin.php?tab=tickets" class="tab-btn <?php echo $activeTab === 'tickets' ? 'active' : ''; ?>">Support Tickets (<?php echo $openTickets; ?> open)</a>
                 </div>
-                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                <div class="admin-filter-controls">
                     <input type="search" id="adminTableSearch" class="committee-search" placeholder="Search ID, name, e-mail, title..." aria-label="Search current admin table">
                     <select id="adminStatusFilter" aria-label="Filter by status" style="min-width:155px;">
                         <option value="">All Statuses</option>
@@ -452,6 +453,7 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
             </div>
 
             <?php if ($activeTab === 'abstracts'): ?>
+                <p class="table-scroll-hint"><span class="material-symbols-rounded" aria-hidden="true">swipe</span> Swipe horizontally to view all columns</p>
                 <div class="table-wrap">
                     <table>
                         <thead>
@@ -486,6 +488,7 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
                     </table>
                 </div>
             <?php elseif ($activeTab === 'registrations'): ?>
+                <p class="table-scroll-hint"><span class="material-symbols-rounded" aria-hidden="true">swipe</span> Swipe horizontally to view all columns</p>
                 <div class="table-wrap">
                     <table>
                         <thead>
@@ -523,6 +526,7 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
                     </table>
                 </div>
             <?php else: ?>
+                <p class="table-scroll-hint"><span class="material-symbols-rounded" aria-hidden="true">swipe</span> Swipe horizontally to view all columns</p>
                 <div class="table-wrap">
                     <table>
                         <thead>
@@ -646,7 +650,7 @@ function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
     if (eye) eye.addEventListener('click', function () { masked = !masked; render(hidden.value.length); });
 })();
 </script>
-<script src="../assets/js/smart-select.js?v=4.3" defer></script>
+<script src="../assets/js/smart-select.js?v=4.5" defer></script>
 <script>
 (function () {
     var search = document.getElementById('adminTableSearch');
