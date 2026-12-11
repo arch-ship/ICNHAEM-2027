@@ -1,0 +1,37 @@
+# ICNHAEM-2027
+
+> Official web portal for the International Conference on Nanomaterials, Hydrogen and Advanced Energy Materials and Devices (ICNHAEM-2027), scheduled for 18–20 March 2027 at the Department of Physics, Banaras Hindu University (BHU), Varanasi, India. Dedicated to Padma Shri Prof. O. N. Srivastava.
+
+ICNHAEM-2027 brings together researchers, faculty, post-doctoral fellows, PhD scholars, and industry scientists across four thematic tracks covering nanomaterials, hydrogen production and storage, advanced batteries and supercapacitors, and sustainable energy technologies.
+
+## Key Pages
+
+- [Home](https://icnhaem2027.com/): Conference overview, live countdown, four thematic pillars, important dates, registration fees, leadership, and FAQs.
+- [About & Committee](https://icnhaem2027.com/about): Detailed conference scope, tribute to Padma Shri Prof. O. N. Srivastava, 14-member Organizing Committee, and 53-member International Advisory Committee.
+- [Abstract Submission](https://icnhaem2027.com/abstract): Submission guidelines, downloadable one-page Word template (.docx), and online abstract submission form (opens 08 December 2026, closes 30 January 2027).
+- [Registration & Fees](https://icnhaem2027.com/registration): Official fee structure (Faculty Rs. 5,000, Post Doc. Rs. 3,000, PhD Students Rs. 2,500), payment instructions, and online registration form.
+- [Participant Portal](https://icnhaem2027.com/portal): Sign in using e-mail or Abstract ID to track real-time abstract review status, registration confirmation, and account settings.
+- [Contact & Support](https://icnhaem2027.com/contact): Organizing team contacts, travel directions to Banaras Hindu University, and tracked support ticket submission.
+- [Terms & Policies](https://icnhaem2027.com/terms): Conference terms and conditions, abstract originality policy, cancellation and refund policy, and participant privacy notice.
+
+## Important Dates & Fees
+
+- Abstract Submission Opens: 08 December 2026
+- Abstract Closing Date: 30 January 2027
+- Intimation of Acceptance: 04 February 2027
+- Conference Dates: 18–20 March 2027 (Banaras Hindu University, Varanasi, India)
+- Registration Fees: Faculty Rs. 5,000/- | Post Doc. Rs. 3,000/- | PhD Students Rs. 2,500/-
+
+## Agent & Machine-Readable Resources
+
+- [Homepage Markdown](https://icnhaem2027.com/index.md): Clean Markdown representation of the ICNHAEM-2027 homepage.
+- [MCP Server Card](https://icnhaem2027.com/.well-known/mcp/server-card.json): SEP-1649 Model Context Protocol server descriptor and capabilities.
+- [XML Sitemap](https://icnhaem2027.com/sitemap.xml): Complete list of public URLs.
+
+## Contact
+
+- Official E-mail: info@icnhaem2027.com
+- Venue: Department of Physics, Banaras Hindu University, Varanasi, Uttar Pradesh 221005, India
+- Convener: Dr. Anchal Srivastava (BHU, Varanasi)
+- Co-Convener: Dr. M. A. Shaz (BHU, Varanasi)
+- Organizing Secretaries: Dr. Sterlin Leo Hudson (BHU, Varanasi; +91-88254 81467, +91-94868 60214) & Dr. Ashish Bhatnagar (JIIT, Noida; +91-73559 03963)
