@@ -1,14 +1,47 @@
 DirectoryIndex index.html index.php
 ErrorDocument 404 /404.html
 
-# Block sensitive files anywhere
-<FilesMatch "\.(sql|md|log|txt|env|bak|ini)$">
+# Block sensitive internal files anywhere
+<FilesMatch "\.(sql|log|env|bak|ini)$">
   Require all denied
 </FilesMatch>
 
-# Allow public robots.txt
+# Block private .txt / .md files by default, then explicitly allow public agent/crawler files
+<FilesMatch "\.(txt|md)$">
+  Require all denied
+</FilesMatch>
+
 <Files "robots.txt">
   Require all granted
+  <IfModule mod_headers.c>
+    Header always set Content-Type "text/plain; charset=utf-8"
+  </IfModule>
+</Files>
+
+<Files "llms.txt">
+  Require all granted
+  <IfModule mod_headers.c>
+    Header always set Content-Type "text/plain; charset=utf-8"
+    Header always set Access-Control-Allow-Origin "*"
+  </IfModule>
+</Files>
+
+<Files "index.md">
+  Require all granted
+  ForceType "text/markdown; charset=utf-8"
+  <IfModule mod_headers.c>
+    Header always set Content-Type "text/markdown; charset=utf-8"
+    Header always append Vary "Accept"
+    Header always set Access-Control-Allow-Origin "*"
+  </IfModule>
+</Files>
+
+<Files "server-card.json">
+  Require all granted
+  <IfModule mod_headers.c>
+    Header always set Content-Type "application/json; charset=utf-8"
+    Header always set Access-Control-Allow-Origin "*"
+  </IfModule>
 </Files>
 
 # Block direct HTTP access to internal PHP configuration & helper files
@@ -16,14 +49,25 @@ ErrorDocument 404 /404.html
   Require all denied
 </FilesMatch>
 
-# Block hidden files (.git, .htaccess, etc.)
-<FilesMatch "^\.">
+# Block sensitive hidden files (while allowing /.well-known/ for MCP & SSL discovery)
+<FilesMatch "^\.(htaccess|htpasswd|git|gitignore|env|DS_Store)">
   Require all denied
 </FilesMatch>
+
+# Advertise agent-native resources via RFC 8288 Link headers on the homepage
+<Files "index.html">
+  <IfModule mod_headers.c>
+    Header always append Link "</llms.txt>; rel=\"describedby\"; type=\"text/plain\""
+    Header always append Link "</index.md>; rel=\"alternate\"; type=\"text/markdown\""
+    Header always append Link "</.well-known/mcp/server-card.json>; rel=\"service-desc\"; type=\"application/json\""
+    Header always append Vary "Accept"
+  </IfModule>
+</Files>
 
 # Force Word documents (.doc / .docx) to download cleanly
 AddType application/vnd.openxmlformats-officedocument.wordprocessingml.document .docx
 AddType application/msword .doc
+AddType text/markdown .md
 <FilesMatch "\.(docx|doc)$">
   <IfModule mod_headers.c>
     Header set Content-Disposition "attachment"
@@ -32,9 +76,14 @@ AddType application/msword .doc
 
 RewriteEngine On
 
-# Block direct HTTP access to uploads/ and PHP execution in static dirs
+# Block direct HTTP access to uploads/, .git/, and PHP execution in static dirs
 RewriteRule ^uploads/ - [F,L]
+RewriteRule ^\.git/ - [F,L]
 RewriteRule ^assets/files/.*\.(php|php[0-9]?|phtml|phar|pht)$ - [F,L]
+
+# Content Negotiation: Serve Markdown when an agent requests Accept: text/markdown on homepage
+RewriteCond %{HTTP:Accept} text/markdown [NC]
+RewriteRule ^(index\.html)?$ index.md [L]
 
 # Clean URLs: Redirect /index.html or /index.php -> /
 RewriteCond %{THE_REQUEST} \s/+index\.(html|php)[\s?] [NC]
@@ -43,7 +92,7 @@ RewriteRule ^index\.(html|php)$ / [R=301,L]
 # Clean URLs: Remove trailing slash on non-directories (/about/ -> /about)
 RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteCond %{REQUEST_URI} !^/api/ [NC]
+RewriteCond %{REQUEST_URI} !^/(api|\.well-known)/ [NC]
 RewriteRule ^([a-z0-9_-]+)/$ /$1 [R=301,L]
 
 # Clean URLs: Redirect /page.html -> /page (GET/HEAD only, preserves query strings)
@@ -52,7 +101,7 @@ RewriteCond %{THE_REQUEST} \s/+([a-z0-9_-]+)\.html[\s?] [NC]
 RewriteRule ^([a-z0-9_-]+)\.html$ /$1 [R=301,L,QSA]
 
 # Clean URLs: Internally serve /page -> /page.html
-RewriteCond %{REQUEST_URI} !^/api/ [NC]
+RewriteCond %{REQUEST_URI} !^/(api|\.well-known)/ [NC]
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME}.html -f
@@ -63,7 +112,7 @@ Options -Indexes
 
 # Enable GZIP compression
 <IfModule mod_deflate.c>
-  AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/json image/svg+xml
+  AddOutputFilterByType DEFLATE text/html text/plain text/markdown text/css text/javascript application/javascript application/json image/svg+xml
 </IfModule>
 
 # Browser caching for static assets
