@@ -3304,3 +3304,43 @@ body.modal-open {
         gap: 6px;
     }
 }
+
+/* ---------- V24: Quick Conference Lookup Card (Homepage WebMCP Form) ---------- */
+.quick-lookup-card {
+    max-width: 920px;
+    margin: 0 auto 22px;
+    padding: 18px 20px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--maroon);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+}
+.quick-lookup-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 150px;
+    gap: 12px 14px;
+    align-items: end;
+}
+.quick-lookup-output {
+    display: none;
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--gold-soft);
+    border: 1px solid #EED99C;
+    color: var(--ink);
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+.quick-lookup-output.show {
+    display: block;
+}
+@media (max-width: 720px) {
+    .quick-lookup-grid {
+        grid-template-columns: 1fr;
+    }
+    .quick-lookup-card {
+        padding: 16px 14px;
+    }
+}
