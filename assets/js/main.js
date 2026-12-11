@@ -253,4 +253,107 @@
             })
             .catch(function () {});
     })();
+
+    /* ---------- WebMCP In-Browser Agent Tool Registration (navigator.modelContext) ---------- */
+    (function registerWebMcpTools() {
+        if (window.__icnhaemWebMcpRegistered) return;
+        if (!navigator || !navigator.modelContext || typeof navigator.modelContext.registerTool !== 'function') return;
+        window.__icnhaemWebMcpRegistered = true;
+
+        var tools = [
+            {
+                name: 'get_conference_overview',
+                description: 'Get official overview, dates, venue, dedication, and key page URLs for ICNHAEM-2027 at Banaras Hindu University.',
+                inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+                execute: async function () {
+                    return {
+                        name: 'ICNHAEM-2027',
+                        fullName: 'International Conference on Nanomaterials, Hydrogen and Advanced Energy Materials and Devices',
+                        dates: '18-20 March 2027',
+                        venue: 'Department of Physics, Banaras Hindu University, Varanasi, Uttar Pradesh, India',
+                        dedicatedTo: 'Padma Shri Prof. O. N. Srivastava (31.12.1942 - 24.04.2021)',
+                        email: 'info@icnhaem2027.com',
+                        pages: {
+                            home: 'https://icnhaem2027.com/',
+                            about: 'https://icnhaem2027.com/about',
+                            abstract: 'https://icnhaem2027.com/abstract',
+                            registration: 'https://icnhaem2027.com/registration',
+                            portal: 'https://icnhaem2027.com/portal',
+                            contact: 'https://icnhaem2027.com/contact',
+                            terms: 'https://icnhaem2027.com/terms'
+                        }
+                    };
+                }
+            },
+            {
+                name: 'get_important_dates',
+                description: 'Get official ICNHAEM-2027 abstract submission, acceptance notification, and conference dates.',
+                inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+                execute: async function () {
+                    return {
+                        dates: [
+                            { milestone: 'Abstract Submission Opens', date: '2026-12-08' },
+                            { milestone: 'Abstract Closing Date', date: '2027-01-30' },
+                            { milestone: 'Intimation of Acceptance', date: '2027-02-04' },
+                            { milestone: 'Registration Deadline', date: 'To Be Announced' },
+                            { milestone: 'Conference Dates', date: '2027-03-18 to 2027-03-20' }
+                        ]
+                    };
+                }
+            },
+            {
+                name: 'get_registration_fees',
+                description: 'Get official ICNHAEM-2027 registration fee categories and amounts.',
+                inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+                execute: async function () {
+                    return {
+                        currency: 'INR',
+                        categories: [
+                            { category: 'Faculty', amount: 5000, display: 'Rs. 5,000/-' },
+                            { category: 'Post Doc.', amount: 3000, display: 'Rs. 3,000/-' },
+                            { category: 'PhD Students', amount: 2500, display: 'Rs. 2,500/-', proofRequired: true }
+                        ]
+                    };
+                }
+            },
+            {
+                name: 'get_thematic_tracks',
+                description: 'Get the four official scientific tracks of ICNHAEM-2027.',
+                inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+                execute: async function () {
+                    return {
+                        tracks: [
+                            { id: 'Track 01', title: 'Nanomaterials for Energy and Functional Applications' },
+                            { id: 'Track 02', title: 'Hydrogen Generation, Storage and Utilization' },
+                            { id: 'Track 03', title: 'Advanced Energy Materials and Storage Devices' },
+                            { id: 'Track 04', title: 'Emerging and Sustainable Energy Technologies' }
+                        ]
+                    };
+                }
+            },
+            {
+                name: 'get_contact_information',
+                description: 'Get official ICNHAEM-2027 organizing leadership contacts, email, and BHU travel details.',
+                inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+                execute: async function () {
+                    return {
+                        email: 'info@icnhaem2027.com',
+                        venue: 'Department of Physics, Banaras Hindu University, Varanasi, Uttar Pradesh, India',
+                        leadership: [
+                            { role: 'Convener', name: 'Dr. Anchal Srivastava', affiliation: 'BHU, Varanasi' },
+                            { role: 'Co-Convener', name: 'Dr. M. A. Shaz', affiliation: 'BHU, Varanasi' },
+                            { role: 'Organizing Secretary', name: 'Dr. Sterlin Leo Hudson', affiliation: 'BHU, Varanasi', phones: ['+91-88254 81467', '+91-94868 60214'] },
+                            { role: 'Organizing Secretary', name: 'Dr. Ashish Bhatnagar', affiliation: 'JIIT, Noida', phones: ['+91-73559 03963'] }
+                        ]
+                    };
+                }
+            }
+        ];
+
+        tools.forEach(function (tool) {
+            try {
+                navigator.modelContext.registerTool(tool);
+            } catch (err) {}
+        });
+    })();
 })();
