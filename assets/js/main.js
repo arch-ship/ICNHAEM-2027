@@ -167,7 +167,7 @@
     var visitEl = document.getElementById('visitCount');
     if (visitEl) {
         fetch('api/visits.php', { credentials: 'same-origin' })
-            .then(function (r) { return r.json(); })
+            .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (data) {
                 if (data && typeof data.visits === 'number') {
                     visitEl.textContent = data.visits.toLocaleString('en-IN');
@@ -181,7 +181,7 @@
     /* ---------- Site-Wide Abstract Accepted Notification Banner (Works Logged-In OR Logged-Out via Device Token) ---------- */
     (function checkAcceptedNotice() {
         fetch('api/notifications.php?t=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
-            .then(function (r) { return r.json(); })
+            .then(function (r) { return r.ok ? r.json() : null; })
             .then(function (data) {
                 if (!data || !data.has_accepted || !data.accepted_abstracts || !data.accepted_abstracts.length) {
                     return;
@@ -254,19 +254,19 @@
             .catch(function () {});
     })();
 
-    /* ---------- WebMCP In-Browser Agent Tool Registration (navigator.modelContext) ---------- */
+    /* ---------- WebMCP In-Browser Agent Tool Registration (document.modelContext + navigator.modelContext) ---------- */
     (function registerWebMcpTools() {
-        if (window.__icnhaemWebMcpRegistered) return;
-        if (!navigator || !navigator.modelContext || typeof navigator.modelContext.registerTool !== 'function') return;
-        window.__icnhaemWebMcpRegistered = true;
-
+        function mcpResult(obj) {
+            return { content: [{ type: 'text', text: JSON.stringify(obj) }] };
+        }
         var tools = [
             {
                 name: 'get_conference_overview',
                 description: 'Get official overview, dates, venue, dedication, and key page URLs for ICNHAEM-2027 at Banaras Hindu University.',
                 inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+                annotations: { readOnlyHint: true },
                 execute: async function () {
-                    return {
+                    return mcpResult({
                         name: 'ICNHAEM-2027',
                         fullName: 'International Conference on Nanomaterials, Hydrogen and Advanced Energy Materials and Devices',
                         dates: '18-20 March 2027',
@@ -282,15 +282,16 @@
                             contact: 'https://icnhaem2027.com/contact',
                             terms: 'https://icnhaem2027.com/terms'
                         }
-                    };
+                    });
                 }
             },
             {
                 name: 'get_important_dates',
                 description: 'Get official ICNHAEM-2027 abstract submission, acceptance notification, and conference dates.',
                 inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+                annotations: { readOnlyHint: true },
                 execute: async function () {
-                    return {
+                    return mcpResult({
                         dates: [
                             { milestone: 'Abstract Submission Opens', date: '2026-12-08' },
                             { milestone: 'Abstract Closing Date', date: '2027-01-30' },
@@ -298,45 +299,48 @@
                             { milestone: 'Registration Deadline', date: 'To Be Announced' },
                             { milestone: 'Conference Dates', date: '2027-03-18 to 2027-03-20' }
                         ]
-                    };
+                    });
                 }
             },
             {
                 name: 'get_registration_fees',
                 description: 'Get official ICNHAEM-2027 registration fee categories and amounts.',
                 inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+                annotations: { readOnlyHint: true },
                 execute: async function () {
-                    return {
+                    return mcpResult({
                         currency: 'INR',
                         categories: [
                             { category: 'Faculty', amount: 5000, display: 'Rs. 5,000/-' },
                             { category: 'Post Doc.', amount: 3000, display: 'Rs. 3,000/-' },
                             { category: 'PhD Students', amount: 2500, display: 'Rs. 2,500/-', proofRequired: true }
                         ]
-                    };
+                    });
                 }
             },
             {
                 name: 'get_thematic_tracks',
                 description: 'Get the four official scientific tracks of ICNHAEM-2027.',
                 inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+                annotations: { readOnlyHint: true },
                 execute: async function () {
-                    return {
+                    return mcpResult({
                         tracks: [
                             { id: 'Track 01', title: 'Nanomaterials for Energy and Functional Applications' },
                             { id: 'Track 02', title: 'Hydrogen Generation, Storage and Utilization' },
                             { id: 'Track 03', title: 'Advanced Energy Materials and Storage Devices' },
                             { id: 'Track 04', title: 'Emerging and Sustainable Energy Technologies' }
                         ]
-                    };
+                    });
                 }
             },
             {
                 name: 'get_contact_information',
                 description: 'Get official ICNHAEM-2027 organizing leadership contacts, email, and BHU travel details.',
                 inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+                annotations: { readOnlyHint: true },
                 execute: async function () {
-                    return {
+                    return mcpResult({
                         email: 'info@icnhaem2027.com',
                         venue: 'Department of Physics, Banaras Hindu University, Varanasi, Uttar Pradesh, India',
                         leadership: [
@@ -345,15 +349,35 @@
                             { role: 'Organizing Secretary', name: 'Dr. Sterlin Leo Hudson', affiliation: 'BHU, Varanasi', phones: ['+91-88254 81467', '+91-94868 60214'] },
                             { role: 'Organizing Secretary', name: 'Dr. Ashish Bhatnagar', affiliation: 'JIIT, Noida', phones: ['+91-73559 03963'] }
                         ]
-                    };
+                    });
                 }
             }
         ];
 
-        tools.forEach(function (tool) {
+        function bindCtx(ctx) {
+            if (!ctx || ctx.__icnhaemToolsBound) return;
             try {
-                navigator.modelContext.registerTool(tool);
+                if (typeof ctx.registerTool === 'function') {
+                    ctx.__icnhaemToolsBound = true;
+                    tools.forEach(function (tool) {
+                        try { ctx.registerTool(tool); } catch (e) {}
+                    });
+                } else if (typeof ctx.provideContext === 'function') {
+                    ctx.__icnhaemToolsBound = true;
+                    ctx.provideContext({ tools: tools });
+                }
             } catch (err) {}
-        });
+        }
+
+        function run() {
+            var list = [];
+            try { if (typeof document !== 'undefined' && document.modelContext) list.push(document.modelContext); } catch (e) {}
+            try { if (typeof navigator !== 'undefined' && navigator.modelContext && list.indexOf(navigator.modelContext) === -1) list.push(navigator.modelContext); } catch (e) {}
+            list.forEach(bindCtx);
+        }
+
+        run();
+        document.addEventListener('DOMContentLoaded', run);
+        window.addEventListener('load', run);
     })();
 })();
