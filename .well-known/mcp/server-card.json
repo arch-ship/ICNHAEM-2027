@@ -1,0 +1,81 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/server-card/v1.json",
+  "version": "1.0.0",
+  "protocolVersion": "2025-03-26",
+  "name": "icnhaem2027-conference-mcp",
+  "title": "ICNHAEM-2027 Conference Information MCP Server",
+  "description": "Read-only Model Context Protocol (MCP) server for the International Conference on Nanomaterials, Hydrogen and Advanced Energy Materials and Devices (ICNHAEM-2027) at Banaras Hindu University, Varanasi, India.",
+  "websiteUrl": "https://icnhaem2027.com/",
+  "documentationUrl": "https://icnhaem2027.com/llms.txt",
+  "endpoint": "https://icnhaem2027.com/api/mcp.php",
+  "serverInfo": {
+    "name": "icnhaem2027-conference-mcp",
+    "version": "1.0.0"
+  },
+  "transport": {
+    "type": "streamable-http",
+    "endpoint": "https://icnhaem2027.com/api/mcp.php"
+  },
+  "authentication": {
+    "required": false
+  },
+  "capabilities": {
+    "tools": {
+      "listChanged": false
+    },
+    "resources": {
+      "subscribe": false,
+      "listChanged": false
+    },
+    "prompts": {
+      "listChanged": false
+    }
+  },
+  "tools": [
+    {
+      "name": "get_conference_overview",
+      "description": "Returns ICNHAEM-2027 conference name, dates, venue, dedication, and official URLs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_important_dates",
+      "description": "Returns all official ICNHAEM-2027 abstract submission, notification, and conference dates.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_registration_fees",
+      "description": "Returns ICNHAEM-2027 registration fee categories and amounts in INR.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_thematic_tracks",
+      "description": "Returns the four official scientific thematic tracks and subtopics of ICNHAEM-2027.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_contact_information",
+      "description": "Returns official conference contact email, organizing leadership, and BHU venue details.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
+  ]
+}
