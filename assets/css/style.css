@@ -2039,7 +2039,7 @@ tbody tr:nth-child(even) { background: #FCFBF9; }
     gap: 9px;
 }
 
-/* ---------- V10: Visual Banner Pillars Cards ---------- */
+/* ---------- V22: Visual Banner Pillars & Thematic Area Cards ---------- */
 .theme-card.theme-visual-card {
     padding: 0;
     overflow: hidden;
@@ -2047,10 +2047,18 @@ tbody tr:nth-child(even) { background: #FCFBF9; }
     border: 1px solid var(--line);
     border-radius: var(--radius-lg);
     background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+}
+.theme-card.theme-visual-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 36px rgba(75, 8, 11, 0.12);
+    border-color: rgba(122, 18, 22, 0.28);
 }
 .theme-card-banner {
     position: relative;
-    height: 155px;
+    height: 190px;
     width: 100%;
     overflow: hidden;
     display: flex;
@@ -2062,17 +2070,27 @@ tbody tr:nth-child(even) { background: #FCFBF9; }
 .theme-visual-card:nth-child(even) .theme-card-banner {
     background: linear-gradient(135deg, #3A1F04 0%, #7A4B08 55%, #B8860B 100%);
 }
+.theme-card-banner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(180deg, rgba(18, 5, 7, 0.10) 0%, rgba(18, 5, 7, 0.34) 55%, rgba(18, 5, 7, 0.82) 100%);
+    pointer-events: none;
+}
 .theme-card-banner img.theme-banner-img {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    opacity: 0.42;
-    transition: transform 0.35s ease;
+    object-position: center;
+    opacity: 0.94;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
 }
 .theme-visual-card:hover .theme-card-banner img.theme-banner-img {
-    transform: scale(1.05);
+    transform: scale(1.06);
+    filter: brightness(1.06);
 }
 .theme-banner-svg {
     position: absolute;
@@ -2083,6 +2101,11 @@ tbody tr:nth-child(even) { background: #FCFBF9; }
     opacity: 0.16;
     pointer-events: none;
     color: #FFFFFF;
+    z-index: 0;
+    transition: opacity 0.25s ease;
+}
+.theme-card-banner.has-photo .theme-banner-svg {
+    opacity: 0;
 }
 .theme-banner-content {
     position: relative;
@@ -2097,38 +2120,63 @@ tbody tr:nth-child(even) { background: #FCFBF9; }
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 13px;
+    padding: 6px 14px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.16);
-    border: 1px solid rgba(255, 255, 255, 0.32);
-    backdrop-filter: blur(6px);
+    background: rgba(18, 8, 10, 0.56);
+    border: 1px solid rgba(255, 255, 255, 0.36);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     color: #FFFFFF;
     font-family: var(--font-display);
     font-size: 0.74rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 .theme-banner-icon {
     width: 44px;
     height: 44px;
     border-radius: 12px;
-    background: rgba(255, 255, 255, 0.94);
+    background: rgba(255, 255, 255, 0.95);
     color: var(--maroon);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
     flex-shrink: 0;
 }
 .theme-visual-card:nth-child(even) .theme-banner-icon {
     color: var(--gold);
 }
 .theme-card-body {
-    padding: 24px 26px 26px;
+    padding: 22px 26px 24px;
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
+}
+.theme-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 2px 0 14px;
+}
+.theme-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--maroon);
+    background: rgba(122, 18, 22, 0.07);
+    border: 1px solid rgba(122, 18, 22, 0.14);
+}
+.theme-visual-card:nth-child(even) .theme-tag {
+    color: #8A5A00;
+    background: rgba(184, 134, 11, 0.10);
+    border-color: rgba(184, 134, 11, 0.22);
 }
 
 /* ---------- V10: External Password Action Buttons (Outside Input Box) ---------- */
@@ -3022,4 +3070,237 @@ body.modal-open {
 }
 @media (max-width: 640px) {
     .payment-grid { grid-template-columns: 1fr; }
+}
+
+/* ---------- V23: Mobile UI Polish (Admin Control Desk + Portal + Public Pages) ---------- */
+.admin-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+.admin-header-actions .btn {
+    white-space: nowrap;
+}
+.admin-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+}
+.admin-export-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.admin-filter-controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.portal-header-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.legal-card h2 {
+    font-size: 1.2rem;
+    color: var(--maroon-dark);
+    margin: 22px 0 8px;
+}
+.legal-card h2:first-of-type {
+    margin-top: 8px;
+}
+.legal-card ul {
+    margin: 8px 0 14px;
+    padding-left: 20px;
+    color: var(--ink-soft);
+}
+.legal-card li {
+    margin-bottom: 6px;
+}
+.table-scroll-hint {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin: 0 0 8px;
+}
+
+@media (max-width: 640px) {
+    /* Header: keep BHU logo & Admin / Nav controls crisp on one single horizontal row */
+    .header-inner {
+        min-height: 60px;
+        gap: 8px;
+        padding: 6px 0;
+    }
+    .brand-logo-full {
+        height: 36px;
+        max-width: 158px;
+    }
+    .admin-header-actions {
+        gap: 6px;
+    }
+    .admin-header-actions .btn {
+        padding: 7px 11px;
+        font-size: 0.78rem;
+        border-radius: 8px;
+        min-height: 36px;
+    }
+
+    /* Admin Top Bar & Export Buttons: neat 2-column grid with full-width 3rd button */
+    .admin-top-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+    .admin-export-bar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+    }
+    .admin-export-bar .btn {
+        width: 100%;
+        padding: 9px 10px;
+        font-size: 0.78rem;
+        white-space: nowrap;
+    }
+    .admin-export-bar .btn:last-child {
+        grid-column: 1 / -1;
+    }
+
+    /* Compact 2-Column Stat Cards on Mobile (fixes 5 tall single-column boxes!) */
+    .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px;
+        margin-top: 14px;
+    }
+    .stat {
+        padding: 13px 10px;
+        border-radius: 12px;
+    }
+    .stat-value {
+        font-size: 1.3rem;
+        line-height: 1.15;
+    }
+    .stat-label {
+        font-size: 0.74rem;
+        line-height: 1.25;
+        margin-top: 4px;
+    }
+    .admin-stats-5 .stat:last-child {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        text-align: left;
+    }
+    .admin-stats-5 .stat:last-child .stat-label {
+        margin-top: 0;
+        font-size: 0.82rem;
+    }
+
+    /* Admin Tabs & Filters on Mobile */
+    .committee-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+    .committee-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+    }
+    .committee-tabs .tab-btn {
+        text-align: center;
+        padding: 9px 10px;
+        font-size: 0.8rem;
+    }
+    .committee-tabs .tab-btn:nth-child(3):last-child {
+        grid-column: 1 / -1;
+    }
+    .admin-filter-controls {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+    .admin-filter-controls .ss-wrap {
+        width: 100%;
+    }
+    .table-scroll-hint {
+        display: inline-flex;
+    }
+
+    /* Portal Dashboard Header Actions: crisp 2x2 grid on phones */
+    .portal-header-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+    }
+    .portal-header-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+    }
+    .portal-header-actions .btn {
+        width: 100%;
+        padding: 9px 10px;
+        font-size: 0.8rem;
+    }
+
+    /* Public Pages Mobile Refinements */
+    .news-ticker {
+        height: 34px;
+        font-size: 0.78rem;
+    }
+    .news-ticker-label {
+        padding: 0 10px;
+        font-size: 0.72rem;
+    }
+    .page-hero {
+        padding: 34px 0 32px;
+    }
+    .theme-card-banner {
+        height: 162px;
+        padding: 14px 16px;
+    }
+    .theme-card-body {
+        padding: 18px 16px 20px;
+    }
+    .optional-login-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 14px;
+    }
+    .optional-login-bar .btn {
+        width: 100%;
+    }
+    .accept-notify-inner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+    .accept-notify-actions {
+        justify-content: space-between;
+        width: 100%;
+    }
+    .accept-notify-actions .btn {
+        flex: 1 1 auto;
+    }
+    .footer-bottom {
+        flex-direction: column;
+        text-align: center;
+        gap: 6px;
+    }
 }
