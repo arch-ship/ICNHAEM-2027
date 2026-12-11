@@ -22,7 +22,7 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="assets/css/style.css?v=4.3">
+    <link rel="stylesheet" href="assets/css/style.css?v=4.5">
 </head>
 <body>
 
@@ -125,7 +125,7 @@
                 <h2 class="panel-title">Complete Your Registration</h2>
                 <p style="font-size:.9rem; margin-bottom:22px;">Fields marked <span class="req">*</span> are mandatory.</p>
 
-                <form id="registrationForm" action="api/registration.php" method="POST" enctype="multipart/form-data" novalidate>
+                <form id="registrationForm" action="api/registration.php" method="POST" enctype="multipart/form-data" toolname="register_for_icnhaem2027" tooldescription="Complete delegate registration and upload payment proof for ICNHAEM-2027." novalidate>
                     <input type="hidden" name="csrf_token" id="csrf_token" value="">
                     <div class="sr-only" aria-hidden="true"><label>Leave this empty <input type="text" name="icnhaem_hp_trap" tabindex="-1" autocomplete="new-password"></label></div>
 
@@ -280,6 +280,7 @@
                     <li><a href="/about#dedication">Prof. O. N. Srivastava</a></li>
                     <li><a href="/registration#fees">Registration Fees</a></li>
                     <li><a href="/#faq">FAQs</a></li>
+                    <li><a href="/terms">Terms &amp; Conditions</a></li>
                 </ul>
             </div>
             <div>
@@ -294,7 +295,7 @@
             <p>Department of Physics, Banaras Hindu University, Varanasi, India</p>
         </div>
         <div class="footer-dev">
-            <p class="footer-dev-label">Designed &amp; Developed By</p>
+            <p class="footer-dev-label">Designed, Developed &amp; Maintained By</p>
             <div class="footer-dev-links">
                 <a href="https://www.linkedin.com/in/aditya-garg16" target="_blank" rel="noopener">Aditya Garg</a>
                 <span class="footer-dev-sep" aria-hidden="true">&middot;</span>
@@ -305,8 +306,8 @@
     </div>
 </footer>
 
-<script src="assets/js/main.js?v=4.3" defer></script>
-<script src="assets/js/smart-select.js?v=4.3" defer></script>
-<script src="assets/js/registration.js?v=4.3" defer></script>
+<script src="assets/js/main.js?v=4.5" defer></script>
+<script src="assets/js/smart-select.js?v=4.5" defer></script>
+<script src="assets/js/registration.js?v=4.5" defer></script>
 </body>
 </html>
