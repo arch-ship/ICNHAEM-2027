@@ -98,6 +98,10 @@ RewriteRule ^(index\.html)?$ index.md [L]
 RewriteCond %{THE_REQUEST} \s/+index\.(html|php)[\s?] [NC]
 RewriteRule ^index\.(html|php)$ / [R=301,L]
 
+# Redirect plural /faqs or /faqs.html -> /faq
+RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
+RewriteRule ^faqs(\.html)?/?$ /faq [R=301,L,NC]
+
 # Clean URLs: Remove trailing slash on non-directories (/about/ -> /about)
 RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$ [NC]
 RewriteCond %{REQUEST_FILENAME} !-d
