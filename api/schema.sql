@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS abstracts (
     comm_author_affiliation TEXT DEFAULT NULL,
     presentation_preference VARCHAR(100) DEFAULT NULL,
     status ENUM('pending','accepted','rejected') NOT NULL DEFAULT 'pending',
+    reviewer_remarks TEXT DEFAULT NULL,
     agreed TINYINT(1) NOT NULL DEFAULT 0,
     INDEX idx_abstracts_email (email),
     INDEX idx_abstracts_user (user_id)
@@ -65,6 +66,7 @@ CREATE TABLE IF NOT EXISTS registrations (
     payment_proof VARCHAR(255) DEFAULT NULL,
     student_doc VARCHAR(255) DEFAULT NULL,
     status ENUM('pending','confirmed','rejected') NOT NULL DEFAULT 'pending',
+    admin_remarks TEXT DEFAULT NULL,
     agreed TINYINT(1) NOT NULL DEFAULT 0,
     INDEX idx_registrations_email (email),
     INDEX idx_registrations_user (user_id)
