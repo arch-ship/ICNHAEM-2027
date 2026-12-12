@@ -53,6 +53,7 @@ $dataMap = [
             'about'        => 'https://icnhaem2027.com/about',
             'abstract'     => 'https://icnhaem2027.com/abstract',
             'registration' => 'https://icnhaem2027.com/registration',
+            'faq'          => 'https://icnhaem2027.com/faq',
             'portal'       => 'https://icnhaem2027.com/portal',
             'contact'      => 'https://icnhaem2027.com/contact',
             'terms'        => 'https://icnhaem2027.com/terms',
