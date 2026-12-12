@@ -380,4 +380,75 @@
         document.addEventListener('DOMContentLoaded', run);
         window.addEventListener('load', run);
     })();
+
+    /* ---------- One-Click Add to Calendar (.ics) Generator ---------- */
+    (function initCalendarDownloads() {
+        var btns = document.querySelectorAll('[data-ics]');
+        if (!btns.length) return;
+
+        function buildIcs(mode) {
+            var events = [];
+            if (mode === 'conference' || mode === 'all') {
+                events.push([
+                    'BEGIN:VEVENT',
+                    'UID:icnhaem2027-conference@icnhaem2027.com',
+                    'DTSTAMP:20261208T000000Z',
+                    'DTSTART;VALUE=DATE:20270318',
+                    'DTEND;VALUE=DATE:20270321',
+                    'SUMMARY:ICNHAEM-2027 — Banaras Hindu University, Varanasi',
+                    'LOCATION:Department of Physics, Banaras Hindu University, Varanasi, Uttar Pradesh 221005, India',
+                    'DESCRIPTION:International Conference on Nanomaterials, Hydrogen and Advanced Energy Materials and Devices (ICNHAEM-2027). Official Website: https://icnhaem2027.com/',
+                    'URL:https://icnhaem2027.com/',
+                    'END:VEVENT'
+                ].join('\r\n'));
+            }
+            if (mode === 'deadline' || mode === 'all') {
+                events.push([
+                    'BEGIN:VEVENT',
+                    'UID:icnhaem2027-abstract-deadline@icnhaem2027.com',
+                    'DTSTAMP:20261208T000000Z',
+                    'DTSTART;VALUE=DATE:20270130',
+                    'DTEND;VALUE=DATE:20270131',
+                    'SUMMARY:ICNHAEM-2027 Abstract Submission Closing Date',
+                    'LOCATION:https://icnhaem2027.com/abstract',
+                    'DESCRIPTION:Final date to submit or revise abstracts for ICNHAEM-2027 (Banaras Hindu University, Varanasi). Submit at https://icnhaem2027.com/abstract',
+                    'URL:https://icnhaem2027.com/abstract',
+                    'END:VEVENT'
+                ].join('\r\n'));
+            }
+            return [
+                'BEGIN:VCALENDAR',
+                'VERSION:2.0',
+                'PRODID:-//ICNHAEM-2027//BHU Varanasi//EN',
+                'CALSCALE:GREGORIAN',
+                'METHOD:PUBLISH',
+                events.join('\r\n'),
+                'END:VCALENDAR',
+                ''
+            ].join('\r\n');
+        }
+
+        btns.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var mode = btn.getAttribute('data-ics') || 'conference';
+                var content = buildIcs(mode);
+                var blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = mode === 'deadline' ? 'ICNHAEM-2027-Abstract-Deadline.ics' : 'ICNHAEM-2027-BHU-Conference.ics';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+            });
+        });
+    })();
+
+    /* ---------- Lightweight PWA Service Worker Registration ---------- */
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('/sw.js').catch(function () {});
+        });
+    }
 })();
