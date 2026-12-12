@@ -36,6 +36,14 @@ ErrorDocument 404 /404.html
   </IfModule>
 </Files>
 
+
+<Files "sw.js">
+  <IfModule mod_headers.c>
+    Header always set Cache-Control "no-cache, no-store, must-revalidate"
+    Header always set Service-Worker-Allowed "/"
+  </IfModule>
+</Files>
+
 <Files "server-card.json">
   Require all granted
   <IfModule mod_headers.c>
@@ -68,6 +76,7 @@ ErrorDocument 404 /404.html
 AddType application/vnd.openxmlformats-officedocument.wordprocessingml.document .docx
 AddType application/msword .doc
 AddType text/markdown .md
+AddType application/manifest+json .webmanifest .json
 <FilesMatch "\.(docx|doc)$">
   <IfModule mod_headers.c>
     Header set Content-Disposition "attachment"
