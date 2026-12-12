@@ -6,8 +6,11 @@
     <title>Participant Portal | ICNHAEM-2027</title>
     <meta name="description" content="Sign in or create an account to track your ICNHAEM-2027 abstract acceptance and registration confirmation status.">
     <link rel="canonical" href="https://icnhaem2027.com/portal">
-    <link rel="icon" type="image/png" href="assets/images/bhu-emblem.png">
-    <link rel="apple-touch-icon" href="assets/images/bhu-emblem.png">
+    <meta name="theme-color" content="#7A1216">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="icon" type="image/svg+xml" href="/assets/images/favicon.svg">
+    <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
     <meta property="og:title" content="Participant Portal | ICNHAEM-2027 — BHU, Varanasi">
     <meta property="og:description" content="Sign in with your e-mail or Abstract ID to track abstract review, registration confirmation, and account settings.">
     <meta property="og:type" content="website">
@@ -22,7 +25,7 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="assets/css/style.css?v=4.6">
+    <link rel="stylesheet" href="assets/css/style.css?v=5.0">
     <style>input[type="password"]::-ms-reveal,input[type="password"]::-ms-clear{display:none;}</style>
 </head>
 <body>
@@ -30,7 +33,7 @@
 <header class="site-header">
     <div class="container header-inner">
         <a href="/" class="brand" aria-label="Banaras Hindu University — ICNHAEM 2027 home">
-            <img src="assets/images/bhu-emblem.png" alt="Banaras Hindu University Official Logo" class="brand-logo-full">
+            <img src="assets/images/bhu-emblem.png" alt="Banaras Hindu University Official Logo" class="brand-logo-full" width="240" height="58" decoding="async">
         </a>
         <nav class="nav" aria-label="Primary navigation">
             <a href="/" class="nav-link">Home</a>
@@ -696,6 +699,67 @@
             </form>
         </div>
     </div>
+
+    <!-- Official Printable / PDF Receipt Modal -->
+    <div class="portal-modal-backdrop" id="receiptModal" role="dialog" aria-modal="true" aria-labelledby="receiptModalTitle" aria-hidden="true">
+        <div class="portal-modal-card" style="max-width:560px;">
+            <div class="receipt-sheet" id="receiptSheet">
+                <div class="receipt-banner">
+                    <h4 id="receiptModalTitle">ICNHAEM-2027 · Official Confirmation Slip</h4>
+                    <p>Department of Physics, Banaras Hindu University, Varanasi &middot; 18–20 March 2027</p>
+                </div>
+                <div class="receipt-body">
+                    <table class="receipt-table" id="receiptTableBody"></table>
+                </div>
+                <div class="receipt-foot">
+                    System-generated confirmation slip from icnhaem2027.com &middot; For verification queries: info@icnhaem2027.com
+                </div>
+            </div>
+            <div class="portal-modal-actions no-print">
+                <button type="button" class="btn btn-primary" id="receiptPrintBtn"><span class="material-symbols-rounded" aria-hidden="true">print</span> Print / Save PDF</button>
+                <button type="button" class="btn btn-ghost" id="receiptCloseBtn">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Revise Pending Abstract Modal (Available before 30 January 2027) -->
+    <div class="portal-modal-backdrop" id="reviseModal" role="dialog" aria-modal="true" aria-labelledby="reviseModalTitle" aria-hidden="true">
+        <div class="portal-modal-card" style="max-width:520px;">
+            <span class="eyebrow">Abstract Revision</span>
+            <h3 class="panel-title" id="reviseModalTitle" style="margin-bottom:6px;">Revise / Re-upload Abstract</h3>
+            <p style="font-size:0.86rem; margin-bottom:14px;">Revising <strong id="reviseAbsLabel"></strong> (allowed while Pending Review until 30 January 2027).</p>
+            <div class="alert alert-error" id="reviseError" role="alert"></div>
+            <div class="alert alert-success" id="reviseSuccess" role="status"></div>
+            <form id="reviseAbstractForm" enctype="multipart/form-data" novalidate>
+                <input type="hidden" name="action" value="revise_abstract">
+                <input type="hidden" name="csrf_token" class="csrf-field" value="">
+                <input type="hidden" name="abstract_id" id="revise_abs_id" value="">
+                <div class="form-grid" style="grid-template-columns:1fr;">
+                    <div class="field">
+                        <label for="revise_title">Abstract Title <span class="req">*</span></label>
+                        <input id="revise_title" name="abstract_title" type="text" required>
+                    </div>
+                    <div class="field">
+                        <label for="revise_pref">Presentation Preference <span class="req">*</span></label>
+                        <select id="revise_pref" name="presentation_preference" required>
+                            <option value="Oral presentation">Oral presentation</option>
+                            <option value="Poster presentation">Poster presentation</option>
+                            <option value="Either">Either</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="revise_file">Upload Revised Document (.doc / .docx)</label>
+                        <input id="revise_file" name="abstract_file" type="file" accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+                        <span class="field-hint">Optional if only updating title/preference. Max 10 MB; replaces previous file.</span>
+                    </div>
+                </div>
+                <div class="portal-modal-actions">
+                    <button type="submit" class="btn btn-primary">Save Revision</button>
+                    <button type="button" class="btn btn-ghost" id="reviseCloseBtn">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
 </main>
 
 <footer class="site-footer">
@@ -703,7 +767,7 @@
         <div class="footer-grid">
             <div class="footer-brand">
                 <a href="/" class="brand" aria-label="Banaras Hindu University">
-                    <img src="assets/images/bhu-emblem.png" alt="Banaras Hindu University Official Logo" class="brand-logo-full">
+                    <img src="assets/images/bhu-emblem.png" alt="Banaras Hindu University Official Logo" class="brand-logo-full" width="240" height="58" decoding="async">
                 </a>
                 <div class="footer-conf-name">ICNHAEM <span>2027</span></div>
                 <p>International Conference on Nanomaterials, Hydrogen and Advanced Energy Materials and Devices.</p>
@@ -754,7 +818,7 @@
     </div>
 </footer>
 
-<script src="assets/js/main.js?v=4.6" defer></script>
+<script src="assets/js/main.js?v=5.0" defer></script>
 <script>
 (function () {
     'use strict';
@@ -1550,20 +1614,33 @@
                 var aBox = document.getElementById('abstractsList');
                 var rBox = document.getElementById('registrationsList');
                 var acceptedList = [];
+                window.__portalAbstracts = data.abstracts || [];
+                window.__portalRegs = data.registrations || [];
+                var revOpen = Boolean(data.revision_open);
 
-                if (!data.abstracts || !data.abstracts.length) {
+                if (!window.__portalAbstracts.length) {
                     aBox.innerHTML = '<p style="color:var(--muted);">No abstracts submitted yet under this e-mail. <a href="/abstract"><strong>Submit an abstract &rarr;</strong></a></p>';
                 } else {
-                    aBox.innerHTML = data.abstracts.map(function (a) {
+                    aBox.innerHTML = window.__portalAbstracts.map(function (a, idx) {
                         var aid = a.full_abstract_id || a.temp_id;
-                        if ((a.status || '').toLowerCase() === 'accepted') {
-                            acceptedList.push(aid);
-                        }
+                        var st = (a.status || 'pending').toLowerCase();
+                        if (st === 'accepted') acceptedList.push(aid);
+                        var remarksHtml = a.reviewer_remarks
+                            ? '<div class="portal-remarks-box"><strong>Committee Remarks:</strong> ' + esc(a.reviewer_remarks) + '</div>'
+                            : '';
+                        var reviseBtn = (st === 'pending' && revOpen)
+                            ? '<button type="button" class="btn btn-ghost btn-small" data-revise-idx="' + idx + '"><span class="material-symbols-rounded" aria-hidden="true">upload_file</span> Revise / Re-upload</button>'
+                            : '';
                         return '<div style="padding:14px 0; border-bottom:1px solid var(--line);">' +
                             '<div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:6px;">' +
                             '<strong>' + esc(aid) + '</strong>' + statusBadge('abstract', a.status) + '</div>' +
                             '<div style="font-weight:600; color:var(--ink); margin-bottom:4px;">' + esc(a.abstract_title) + '</div>' +
-                            '<div style="font-size:0.82rem; color:var(--muted);">' + esc(a.presentation_preference) + ' · Submitted ' + esc((a.created_at || '').slice(0, 10)) + '</div></div>';
+                            '<div style="font-size:0.82rem; color:var(--muted);">' + esc(a.presentation_preference) + ' · Submitted ' + esc((a.created_at || '').slice(0, 10)) + '</div>' +
+                            remarksHtml +
+                            '<div class="portal-item-actions">' +
+                            '<button type="button" class="btn btn-ghost btn-small" data-receipt-abs="' + idx + '"><span class="material-symbols-rounded" aria-hidden="true">print</span> Print / Save Slip</button>' +
+                            reviseBtn +
+                            '</div></div>';
                     }).join('');
                 }
 
@@ -1574,15 +1651,22 @@
                     dashAcceptAlert.classList.remove('show');
                 }
 
-                if (!data.registrations || !data.registrations.length) {
+                if (!window.__portalRegs.length) {
                     rBox.innerHTML = '<p style="color:var(--muted);">No registrations found yet under this e-mail. <a href="/registration"><strong>Complete registration &rarr;</strong></a></p>';
                 } else {
-                    rBox.innerHTML = data.registrations.map(function (reg) {
+                    rBox.innerHTML = window.__portalRegs.map(function (reg, idx) {
+                        var remarksHtml = reg.admin_remarks
+                            ? '<div class="portal-remarks-box"><strong>Committee Remarks:</strong> ' + esc(reg.admin_remarks) + '</div>'
+                            : '';
                         return '<div style="padding:14px 0; border-bottom:1px solid var(--line);">' +
                             '<div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:6px;">' +
                             '<strong>' + esc(reg.reg_full_id || reg.reg_temp_id) + '</strong>' + statusBadge('registration', reg.status) + '</div>' +
                             '<div style="font-weight:600; color:var(--ink); margin-bottom:4px;">' + esc(reg.fee_category) + ' (' + esc(reg.currency) + ' ' + esc(reg.fee_paid) + ')</div>' +
-                            '<div style="font-size:0.82rem; color:var(--muted);">Txn: ' + esc(reg.transaction_id) + ' · ' + esc(reg.participation_type) + '</div></div>';
+                            '<div style="font-size:0.82rem; color:var(--muted);">Txn: ' + esc(reg.transaction_id) + ' · ' + esc(reg.participation_type) + '</div>' +
+                            remarksHtml +
+                            '<div class="portal-item-actions">' +
+                            '<button type="button" class="btn btn-ghost btn-small" data-receipt-reg="' + idx + '"><span class="material-symbols-rounded" aria-hidden="true">receipt_long</span> Print / Save Receipt</button>' +
+                            '</div></div>';
                     }).join('');
                 }
             })
@@ -1686,6 +1770,150 @@
                 showAuthPanel('reset_link');
             }
         });
+
+    /* ---------- Printable / PDF Official Receipt Modal & Abstract Revision Modal ---------- */
+    var receiptModal = document.getElementById('receiptModal');
+    var receiptModalTitle = document.getElementById('receiptModalTitle');
+    var receiptTableBody = document.getElementById('receiptTableBody');
+    var receiptPrintBtn = document.getElementById('receiptPrintBtn');
+    var receiptCloseBtn = document.getElementById('receiptCloseBtn');
+
+    var reviseModal = document.getElementById('reviseModal');
+    var reviseAbsLabel = document.getElementById('reviseAbsLabel');
+    var reviseAbsId = document.getElementById('revise_abs_id');
+    var reviseTitle = document.getElementById('revise_title');
+    var revisePref = document.getElementById('revise_pref');
+    var reviseFile = document.getElementById('revise_file');
+    var reviseError = document.getElementById('reviseError');
+    var reviseSuccess = document.getElementById('reviseSuccess');
+    var reviseForm = document.getElementById('reviseAbstractForm');
+    var reviseCloseBtn = document.getElementById('reviseCloseBtn');
+
+    function openReceipt(title, rows) {
+        if (!receiptModal || !receiptTableBody) return;
+        if (receiptModalTitle) receiptModalTitle.textContent = title;
+        receiptTableBody.innerHTML = rows.map(function (pair) {
+            return '<tr><td>' + esc(pair[0]) + '</td><td>' + esc(pair[1]) + '</td></tr>';
+        }).join('');
+        receiptModal.classList.add('open');
+        receiptModal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('modal-open');
+    }
+    function closeReceipt() {
+        if (!receiptModal) return;
+        receiptModal.classList.remove('open');
+        receiptModal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('modal-open', 'printing-receipt');
+    }
+    if (receiptCloseBtn) receiptCloseBtn.addEventListener('click', closeReceipt);
+    if (receiptModal) receiptModal.addEventListener('click', function (e) { if (e.target === receiptModal) closeReceipt(); });
+    if (receiptPrintBtn) {
+        receiptPrintBtn.addEventListener('click', function () {
+            document.body.classList.add('printing-receipt');
+            window.print();
+            setTimeout(function () { document.body.classList.remove('printing-receipt'); }, 400);
+        });
+    }
+
+    function openReviseModal(absObj) {
+        if (!reviseModal || !absObj) return;
+        reviseError.classList.remove('show');
+        reviseSuccess.classList.remove('show');
+        reviseAbsLabel.textContent = absObj.full_abstract_id || absObj.temp_id;
+        reviseAbsId.value = absObj.id || '';
+        reviseTitle.value = absObj.abstract_title || '';
+        revisePref.value = absObj.presentation_preference || 'Oral presentation';
+        if (reviseFile) reviseFile.value = '';
+        reviseModal.classList.add('open');
+        reviseModal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('modal-open');
+    }
+    function closeReviseModal() {
+        if (!reviseModal) return;
+        reviseModal.classList.remove('open');
+        reviseModal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('modal-open');
+    }
+    if (reviseCloseBtn) reviseCloseBtn.addEventListener('click', closeReviseModal);
+    if (reviseModal) reviseModal.addEventListener('click', function (e) { if (e.target === reviseModal) closeReviseModal(); });
+
+    if (reviseForm) {
+        reviseForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            reviseError.classList.remove('show');
+            reviseSuccess.classList.remove('show');
+            if (!reviseForm.reportValidity()) return;
+            var btn = reviseForm.querySelector('[type="submit"]');
+            if (btn) btn.disabled = true;
+            fetch('api/auth.php', { method: 'POST', body: new FormData(reviseForm), credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (d && d.success) {
+                        reviseSuccess.textContent = d.message || 'Revision saved successfully!';
+                        reviseSuccess.classList.add('show');
+                        setTimeout(function () {
+                            closeReviseModal();
+                            if (currentUser) loadDashboard(currentUser, false);
+                        }, 1100);
+                    } else {
+                        reviseError.textContent = (d && d.error) || 'Could not save revision.';
+                        reviseError.classList.add('show');
+                    }
+                })
+                .catch(function () {
+                    reviseError.textContent = 'Network error while uploading revision.';
+                    reviseError.classList.add('show');
+                })
+                .finally(function () { if (btn) btn.disabled = false; });
+        });
+    }
+
+    dashView.addEventListener('click', function (e) {
+        var absBtn = e.target.closest('[data-receipt-abs]');
+        if (absBtn) {
+            var a = (window.__portalAbstracts || [])[Number(absBtn.getAttribute('data-receipt-abs'))];
+            if (a) {
+                openReceipt('ICNHAEM-2027 · Abstract Confirmation Slip', [
+                    ['Abstract ID', a.full_abstract_id || a.temp_id],
+                    ['Status', (a.status || 'pending').toUpperCase()],
+                    ['Author Name', a.full_name || (currentUser && currentUser.full_name) || ''],
+                    ['E-mail', a.email || (currentUser && currentUser.email) || ''],
+                    ['Institute', a.institute || '—'],
+                    ['Abstract Title', a.abstract_title || ''],
+                    ['Presentation Preference', a.presentation_preference || ''],
+                    ['Submitted On', (a.created_at || '').slice(0, 10)],
+                    ['Committee Remarks', a.reviewer_remarks || 'None']
+                ]);
+            }
+            return;
+        }
+        var regBtn = e.target.closest('[data-receipt-reg]');
+        if (regBtn) {
+            var reg = (window.__portalRegs || [])[Number(regBtn.getAttribute('data-receipt-reg'))];
+            if (reg) {
+                openReceipt('ICNHAEM-2027 · Official Registration Receipt', [
+                    ['Registration ID', reg.reg_full_id || reg.reg_temp_id],
+                    ['Verification Status', (reg.status || 'pending').toUpperCase()],
+                    ['Delegate Name', reg.full_name || (currentUser && currentUser.full_name) || ''],
+                    ['E-mail', reg.email || (currentUser && currentUser.email) || ''],
+                    ['Institute', reg.institute || '—'],
+                    ['Registration Category', reg.fee_category || ''],
+                    ['Fee Paid', (reg.currency || 'INR') + ' ' + (reg.fee_paid || '')],
+                    ['Transaction ID', reg.transaction_id || ''],
+                    ['Payment Date', reg.payment_date || (reg.created_at || '').slice(0, 10)],
+                    ['Participation Type', reg.participation_type || ''],
+                    ['Linked Abstract ID', reg.abstract_id || 'N/A'],
+                    ['Committee Remarks', reg.admin_remarks || 'None']
+                ]);
+            }
+            return;
+        }
+        var revBtn = e.target.closest('[data-revise-idx]');
+        if (revBtn) {
+            var item = (window.__portalAbstracts || [])[Number(revBtn.getAttribute('data-revise-idx'))];
+            if (item) openReviseModal(item);
+        }
+    });
 })();
 </script>
 </body>
