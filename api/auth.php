@@ -23,6 +23,12 @@ function ensureUserColumns(PDO $pdo): void
     try {
         $pdo->exec("ALTER TABLE users ADD COLUMN has_password TINYINT(1) NOT NULL DEFAULT 1");
     } catch (Throwable $e) {}
+    try {
+        $pdo->exec("ALTER TABLE abstracts ADD COLUMN reviewer_remarks TEXT DEFAULT NULL");
+    } catch (Throwable $e) {}
+    try {
+        $pdo->exec("ALTER TABLE registrations ADD COLUMN admin_remarks TEXT DEFAULT NULL");
+    } catch (Throwable $e) {}
     $done = true;
 }
 
@@ -249,24 +255,140 @@ if ($method === 'GET') {
             $email = (string)($_SESSION['user_email'] ?? '');
             autoLinkSubmissions($pdo, $uid, $email);
 
-            $aStmt = $pdo->prepare("SELECT temp_id, full_abstract_id, abstract_title, presentation_preference, status, created_at
+            ensureUserColumns($pdo);
+            $aStmt = $pdo->prepare("SELECT id, temp_id, full_abstract_id, full_name, email, institute, abstract_title, abstract_file, presentation_preference, status, reviewer_remarks, created_at
                                     FROM abstracts WHERE user_id = :uid OR LOWER(email) = LOWER(:em) OR LOWER(comm_author_email) = LOWER(:em2) ORDER BY created_at DESC");
             $aStmt->execute([':uid' => $uid, ':em' => $email, ':em2' => $email]);
 
-            $rStmt = $pdo->prepare("SELECT reg_temp_id, reg_full_id, fee_category, fee_paid, currency, transaction_id, participation_type, status, created_at
+            $rStmt = $pdo->prepare("SELECT id, reg_temp_id, reg_full_id, full_name, email, institute, fee_category, fee_paid, currency, payment_date, transaction_id, participation_type, publish_journal, abstract_id, status, admin_remarks, created_at
                                     FROM registrations WHERE user_id = :uid OR LOWER(email) = LOWER(:em) ORDER BY created_at DESC");
             $rStmt->execute([':uid' => $uid, ':em' => $email]);
 
+            $revisionOpen = time() <= strtotime('2027-01-30 23:59:59 +0530');
             out([
-                'success'       => true,
-                'abstracts'     => $aStmt->fetchAll(),
-                'registrations' => $rStmt->fetchAll(),
+                'success'          => true,
+                'revision_open'    => $revisionOpen,
+                'revision_deadline'=> '30 January 2027',
+                'abstracts'        => $aStmt->fetchAll(),
+                'registrations'    => $rStmt->fetchAll(),
             ]);
         } catch (Throwable $ex) {
             error_log('ICNHAEM portal fetch error: ' . $ex->getMessage());
             out(['success' => false, 'error' => 'Could not load submissions.'], 500);
         }
     }
+
+    /* 5. Revise / Re-upload Pending Abstract Before Deadline (30 Jan 2027) */
+    if ($action === 'revise_abstract') {
+        if (empty($_SESSION['user_id'])) {
+            out(['success' => false, 'error' => 'Please sign in first.'], 401);
+        }
+        if (time() > strtotime('2027-01-30 23:59:59 +0530')) {
+            out(['success' => false, 'error' => 'The abstract revision window closed on 30 January 2027.'], 403);
+        }
+
+        $absId   = (int)($_POST['abstract_id'] ?? 0);
+        $newTitle = trim((string)($_POST['abstract_title'] ?? ''));
+        $newPref  = trim((string)($_POST['presentation_preference'] ?? ''));
+        $uid     = (int)$_SESSION['user_id'];
+        $email   = strtolower(trim((string)($_SESSION['user_email'] ?? '')));
+
+        if ($absId <= 0) {
+            out(['success' => false, 'error' => 'Invalid abstract selected.'], 400);
+        }
+
+        try {
+            $pdo = getDB();
+            ensureUserColumns($pdo);
+
+            [$okRev, $waitRev] = rateLimitHit($pdo, 'revise_abs_ip', $ip, 10, 3600, 3600);
+            if (!$okRev) {
+                out(['success' => false, 'error' => 'Too many revision uploads. Please wait ' . formatRetryWait($waitRev) . '.'], 429);
+            }
+
+            $q = $pdo->prepare("SELECT id, temp_id, full_abstract_id, full_name, email, abstract_title, abstract_file, presentation_preference, status
+                                FROM abstracts
+                                WHERE id = :id AND (user_id = :uid OR LOWER(email) = LOWER(:em) OR LOWER(comm_author_email) = LOWER(:em2))
+                                LIMIT 1");
+            $q->execute([':id' => $absId, ':uid' => $uid, ':em' => $email, ':em2' => $email]);
+            $row = $q->fetch();
+            if (!$row) {
+                out(['success' => false, 'error' => 'Abstract not found under your account.'], 404);
+            }
+            if (strtolower((string)$row['status']) !== 'pending') {
+                out(['success' => false, 'error' => 'Only abstracts with Pending Review status can be revised.'], 400);
+            }
+
+            $storedFile = (string)$row['abstract_file'];
+            $fileChanged = false;
+            if (isset($_FILES['abstract_file']) && $_FILES['abstract_file']['error'] !== UPLOAD_ERR_NO_FILE) {
+                if ($_FILES['abstract_file']['error'] !== UPLOAD_ERR_OK) {
+                    out(['success' => false, 'error' => 'File upload failed. Please try again.'], 400);
+                }
+                $file = $_FILES['abstract_file'];
+                if ($file['size'] > 10 * 1024 * 1024) {
+                    out(['success' => false, 'error' => 'Abstract file must be under 10 MB.'], 400);
+                }
+                $allowed = [
+                    'application/msword' => 'doc',
+                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+                ];
+                $finfo = new finfo(FILEINFO_MIME_TYPE);
+                $mime  = $finfo->file($file['tmp_name']);
+                if (!isset($allowed[$mime])) {
+                    out(['success' => false, 'error' => 'Abstract must be a Word document (.doc or .docx).'], 400);
+                }
+                $sig = @file_get_contents($file['tmp_name'], false, null, 0, 4);
+                if ($allowed[$mime] === 'docx' && substr((string)$sig, 0, 2) !== 'PK') {
+                    out(['success' => false, 'error' => 'Invalid .docx document file.'], 400);
+                }
+                if ($allowed[$mime] === 'doc' && $sig !== "\xD0\xCF\x11\xE0") {
+                    out(['success' => false, 'error' => 'Invalid .doc document file.'], 400);
+                }
+                if (!is_dir(ABSTRACT_UPLOAD_DIR) && !mkdir(ABSTRACT_UPLOAD_DIR, 0755, true) && !is_dir(ABSTRACT_UPLOAD_DIR)) {
+                    out(['success' => false, 'error' => 'Could not store uploaded revision.'], 500);
+                }
+                $baseName = preg_replace('/[^A-Za-z0-9_-]/', '_', (string)$row['temp_id']);
+                $nextFile = $baseName . '_rev_' . date('YmdHis') . '.' . $allowed[$mime];
+                if (!move_uploaded_file($file['tmp_name'], ABSTRACT_UPLOAD_DIR . $nextFile)) {
+                    out(['success' => false, 'error' => 'Could not store uploaded revision.'], 500);
+                }
+                if ($storedFile !== '' && $storedFile !== $nextFile && is_file(ABSTRACT_UPLOAD_DIR . basename($storedFile))) {
+                    @unlink(ABSTRACT_UPLOAD_DIR . basename($storedFile));
+                }
+                $storedFile  = $nextFile;
+                $fileChanged = true;
+            }
+
+            $finalTitle = $newTitle !== '' ? $newTitle : (string)$row['abstract_title'];
+            $allowedPrefs = ['Oral presentation', 'Poster presentation', 'Either'];
+            $finalPref  = in_array($newPref, $allowedPrefs, true) ? $newPref : (string)$row['presentation_preference'];
+
+            if (!$fileChanged && $finalTitle === (string)$row['abstract_title'] && $finalPref === (string)$row['presentation_preference']) {
+                out(['success' => false, 'error' => 'Please upload a revised .doc/.docx file or update your title/preference.'], 400);
+            }
+
+            $upd = $pdo->prepare("UPDATE abstracts SET abstract_title = :t, presentation_preference = :p, abstract_file = :f WHERE id = :id");
+            $upd->execute([':t' => $finalTitle, ':p' => $finalPref, ':f' => $storedFile, ':id' => $absId]);
+
+            $aidLabel = $row['full_abstract_id'] ?: $row['temp_id'];
+            $subject  = '[' . CONF_NAME . "] Abstract Revision Saved — $aidLabel";
+            $inner = '<p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#24292f;">Dear <strong>' . htmlspecialchars((string)$row['full_name'], ENT_QUOTES, 'UTF-8') . '</strong>,</p>'
+                   . '<p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#24292f;">Your revised abstract for <strong>' . CONF_NAME . '</strong> has been saved prior to the 30 January 2027 deadline.</p>'
+                   . '<div style="background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:14px 16px;margin:16px 0;font-size:13px;line-height:1.7;">'
+                   . '<strong>Abstract ID:</strong> ' . htmlspecialchars((string)$aidLabel, ENT_QUOTES, 'UTF-8') . '<br>'
+                   . '<strong>Title:</strong> ' . htmlspecialchars($finalTitle, ENT_QUOTES, 'UTF-8') . '<br>'
+                   . '<strong>Presentation:</strong> ' . htmlspecialchars($finalPref, ENT_QUOTES, 'UTF-8') . '<br>'
+                   . '<strong>Document Updated:</strong> ' . ($fileChanged ? 'Yes (new Word file uploaded)' : 'No (metadata updated)') . '</div>';
+            sendConferenceMail((string)$row['email'], $subject, buildModernEmailHtml('Abstract Revision Received', $inner), '', true);
+
+            out(['success' => true, 'message' => "Revision saved for $aidLabel!"]);
+        } catch (Throwable $ex) {
+            error_log('ICNHAEM revise_abstract error: ' . $ex->getMessage());
+            out(['success' => false, 'error' => 'Server error while saving revision.'], 500);
+        }
+    }
+
     out(['success' => false, 'error' => 'Invalid action.'], 400);
 }
 
