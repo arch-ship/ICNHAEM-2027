@@ -6,8 +6,11 @@
     <title>ICNHAEM-2027 | International Conference on Nanomaterials, Hydrogen &amp; Advanced Energy Materials</title>
     <meta name="description" content="ICNHAEM-2027 — International Conference on Nanomaterials, Hydrogen and Advanced Energy Materials and Devices, 18–20 March 2027, Banaras Hindu University, Varanasi, India.">
     <link rel="canonical" href="https://icnhaem2027.com/">
-    <link rel="icon" type="image/png" href="assets/images/bhu-emblem.png">
-    <link rel="apple-touch-icon" href="assets/images/bhu-emblem.png">
+    <meta name="theme-color" content="#7A1216">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/favicon.ico" sizes="32x32">
+    <link rel="icon" type="image/svg+xml" href="/assets/images/favicon.svg">
+    <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
     <meta property="og:title" content="ICNHAEM-2027 | International Conference on Nanomaterials, Hydrogen &amp; Advanced Energy Materials">
     <meta property="og:description" content="18–20 March 2027 at Department of Physics, Banaras Hindu University, Varanasi. Submit abstracts and register online.">
     <meta property="og:type" content="website">
@@ -22,7 +25,7 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="assets/css/style.css?v=4.6">
+    <link rel="stylesheet" href="assets/css/style.css?v=5.0">
     <link rel="describedby" type="text/plain" href="https://icnhaem2027.com/llms.txt">
     <link rel="alternate" type="text/markdown" href="https://icnhaem2027.com/index.md">
     <script type="application/ld+json">
@@ -227,7 +230,7 @@
 <header class="site-header">
     <div class="container header-inner">
         <a href="/" class="brand" aria-label="Banaras Hindu University — ICNHAEM 2027 home">
-            <img src="assets/images/bhu-emblem.png" alt="Banaras Hindu University Official Logo" class="brand-logo-full">
+            <img src="assets/images/bhu-emblem.png" alt="Banaras Hindu University Official Logo" class="brand-logo-full" width="240" height="58" decoding="async">
         </a>
         <nav class="nav" aria-label="Primary navigation">
             <a href="/" class="nav-link">Home</a>
@@ -301,13 +304,13 @@
 
             <div class="hero-visual">
                 <div class="hero-photo-card">
-                    <img src="assets/images/bhu-campus.jpg" alt="Banaras Hindu University, Varanasi campus building" fetchpriority="high" decoding="async">
+                    <img src="assets/images/bhu-campus.jpg" alt="Banaras Hindu University, Varanasi campus building" width="800" height="450" fetchpriority="high" decoding="async">
                     <div class="hero-photo-caption">
                         <div>
                             <strong>Banaras Hindu University</strong>
                             Varanasi, Uttar Pradesh, India
                         </div>
-                        <img src="assets/images/bhu-main-gate.jpg" alt="BHU Main Gate Singh Dwar" class="hero-thumb-photo" loading="lazy">
+                        <img src="assets/images/bhu-main-gate.jpg" alt="BHU Main Gate Singh Dwar" class="hero-thumb-photo" width="84" height="52" loading="lazy" decoding="async">
                     </div>
                 </div>
             </div>
@@ -321,6 +324,10 @@
                 <div class="countdown-intro">
                     <h3>ICNHAEM-2027 Begins In</h3>
                     <p id="count-status">18–20 March 2027 · Banaras Hindu University, Varanasi</p>
+                    <div class="countdown-actions">
+                        <button type="button" class="btn btn-ghost btn-small" data-ics="conference"><span class="material-symbols-rounded" aria-hidden="true">calendar_add_on</span> Add Conference to Calendar (.ics)</button>
+                        <button type="button" class="btn btn-ghost btn-small" data-ics="deadline"><span class="material-symbols-rounded" aria-hidden="true">event_available</span> Abstract Deadline Reminder</button>
+                    </div>
                 </div>
                 <div class="countdown" role="timer" aria-label="Countdown to the conference">
                     <div class="count-item"><div class="count-num" id="count-days">--</div><div class="count-label">Days</div></div>
@@ -353,7 +360,7 @@
                 </div>
             </div>
             <div class="visual-frame reveal">
-                <img src="assets/images/hydrogen-nano.jpg" loading="lazy" decoding="async" alt="Photocatalytic and electrocatalytic water splitting for hydrogen production using nanomaterials">
+                <img src="assets/images/hydrogen-nano.jpg" width="800" height="533" loading="lazy" decoding="async" alt="Photocatalytic and electrocatalytic water splitting for hydrogen production using nanomaterials">
                 <div class="visual-caption">
                     <span class="material-symbols-rounded" aria-hidden="true">science</span>
                     <span>Solar-driven hydrogen production, nanostructured catalysts, and clean energy conversion</span>
@@ -373,7 +380,7 @@
             <div class="grid grid-2">
                 <article class="card theme-card theme-visual-card reveal">
                     <div class="theme-card-banner">
-                        <img src="assets/images/track-01.jpg" alt="2D graphene nanosheets and nanomaterials lattice" class="theme-banner-img" loading="lazy" onload="this.parentElement.classList.add('has-photo')" onerror="if(!this.dataset.pngTried){this.dataset.pngTried='1';this.src=this.src.replace(/\.jpg$/,'.png');}else{this.style.display='none';}">
+                        <img src="assets/images/track-01.jpg" alt="2D graphene nanosheets and nanomaterials lattice" class="theme-banner-img" width="640" height="360" loading="lazy" decoding="async" onload="this.parentElement.classList.add('has-photo')" onerror="if(!this.dataset.pngTried){this.dataset.pngTried='1';this.src=this.src.replace(/\.jpg$/,'.png');}else{this.style.display='none';}">
                         <svg class="theme-banner-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <polygon points="60,12 96,33 96,75 60,96 24,75 24,33"/>
                             <polygon points="60,28 82,41 82,67 60,80 38,67 38,41"/>
@@ -405,7 +412,7 @@
 
                 <article class="card theme-card theme-visual-card reveal">
                     <div class="theme-card-banner">
-                        <img src="assets/images/track-02.jpg" alt="Electrocatalytic water splitting and hydrogen bubbles" class="theme-banner-img" loading="lazy" onload="this.parentElement.classList.add('has-photo')" onerror="if(!this.dataset.pngTried){this.dataset.pngTried='1';this.src=this.src.replace(/\.jpg$/,'.png');}else{this.style.display='none';}">
+                        <img src="assets/images/track-02.jpg" alt="Electrocatalytic water splitting and hydrogen bubbles" class="theme-banner-img" width="640" height="360" loading="lazy" decoding="async" onload="this.parentElement.classList.add('has-photo')" onerror="if(!this.dataset.pngTried){this.dataset.pngTried='1';this.src=this.src.replace(/\.jpg$/,'.png');}else{this.style.display='none';}">
                         <svg class="theme-banner-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <circle cx="42" cy="60" r="20"/>
                             <circle cx="80" cy="46" r="14"/>
@@ -439,7 +446,7 @@
 
                 <article class="card theme-card theme-visual-card reveal">
                     <div class="theme-card-banner">
-                        <img src="assets/images/track-03.jpg" alt="Solid-state battery and supercapacitor electrode architecture" class="theme-banner-img" loading="lazy" onload="this.parentElement.classList.add('has-photo')" onerror="if(!this.dataset.pngTried){this.dataset.pngTried='1';this.src=this.src.replace(/\.jpg$/,'.png');}else{this.style.display='none';}">
+                        <img src="assets/images/track-03.jpg" alt="Solid-state battery and supercapacitor electrode architecture" class="theme-banner-img" width="640" height="360" loading="lazy" decoding="async" onload="this.parentElement.classList.add('has-photo')" onerror="if(!this.dataset.pngTried){this.dataset.pngTried='1';this.src=this.src.replace(/\.jpg$/,'.png');}else{this.style.display='none';}">
                         <svg class="theme-banner-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <rect x="26" y="28" width="68" height="64" rx="10"/>
                             <path d="M64 42L50 62H62L56 80L72 58H60L64 42Z" fill="currentColor"/>
@@ -470,7 +477,7 @@
 
                 <article class="card theme-card theme-visual-card reveal">
                     <div class="theme-card-banner">
-                        <img src="assets/images/track-04.jpg" alt="Flexible perovskite solar photovoltaic and sustainable energy devices" class="theme-banner-img" loading="lazy" onload="this.parentElement.classList.add('has-photo')" onerror="if(!this.dataset.pngTried){this.dataset.pngTried='1';this.src=this.src.replace(/\.jpg$/,'.png');}else{this.style.display='none';}">
+                        <img src="assets/images/track-04.jpg" alt="Flexible perovskite solar photovoltaic and sustainable energy devices" class="theme-banner-img" width="640" height="360" loading="lazy" decoding="async" onload="this.parentElement.classList.add('has-photo')" onerror="if(!this.dataset.pngTried){this.dataset.pngTried='1';this.src=this.src.replace(/\.jpg$/,'.png');}else{this.style.display='none';}">
                         <svg class="theme-banner-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <circle cx="60" cy="60" r="20"/>
                             <line x1="60" y1="18" x2="60" y2="30"/>
@@ -514,7 +521,7 @@
         <div class="container">
             <div class="dedication reveal">
                 <div class="dedication-portrait">
-                    <img src="assets/images/prof-on-srivastava.jpg" loading="lazy" decoding="async" alt="Padma Shri Prof. O. N. Srivastava">
+                    <img src="assets/images/prof-on-srivastava.jpg" width="190" height="235" loading="lazy" decoding="async" alt="Padma Shri Prof. O. N. Srivastava">
                     <span class="dedication-dates">31.12.1942 – 24.04.2021</span>
                 </div>
                 <div>
@@ -537,7 +544,7 @@
             </div>
             <div class="campus-gallery">
                 <article class="gallery-card reveal">
-                    <img src="assets/images/bhu-main-gate.jpg" alt="BHU Main Gate Singh Dwar, Varanasi" loading="lazy">
+                    <img src="assets/images/bhu-main-gate.jpg" alt="BHU Main Gate Singh Dwar, Varanasi" width="480" height="270" loading="lazy" decoding="async">
                     <div class="gallery-card-body">
                         <h4>Singh Dwar (Main Gate)</h4>
                         <p>The iconic entrance to Banaras Hindu University at Lanka, Varanasi.</p>
@@ -551,14 +558,14 @@
                     </div>
                 </article>
                 <article class="gallery-card reveal">
-                    <img src="assets/images/bhu-library.jpg" alt="Sayaji Rao Gaekwad Central Library, BHU" loading="lazy">
+                    <img src="assets/images/bhu-library.jpg" alt="Sayaji Rao Gaekwad Central Library, BHU" width="480" height="270" loading="lazy" decoding="async">
                     <div class="gallery-card-body">
                         <h4>Central Library, BHU</h4>
                         <p>Sayaji Rao Gaekwad Library — one of India's largest university libraries.</p>
                     </div>
                 </article>
                 <article class="gallery-card reveal">
-                    <img src="assets/images/bhu-gate-night.jpg" alt="BHU Main Gate illuminated at night" loading="lazy">
+                    <img src="assets/images/bhu-gate-night.jpg" alt="BHU Main Gate illuminated at night" width="480" height="270" loading="lazy" decoding="async">
                     <div class="gallery-card-body">
                         <h4>BHU Campus at Dusk</h4>
                         <p>Illuminated entrance welcoming scholars and researchers from around the world.</p>
@@ -579,7 +586,7 @@
             <div class="grid grid-4">
                 <article class="leader-card reveal">
                     <div class="leader-photo-box">
-                        <img src="assets/images/dr-anchal-srivastava.jpeg" alt="Dr. Anchal Srivastava" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <img src="assets/images/dr-anchal-srivastava.jpeg" alt="Dr. Anchal Srivastava" width="320" height="220" loading="lazy" decoding="async" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                         <div class="photo-fallback" style="display:none;"><span class="material-symbols-rounded" aria-hidden="true">person</span>AS</div>
                     </div>
                     <div class="leader-card-body">
@@ -590,7 +597,7 @@
                 </article>
                 <article class="leader-card reveal">
                     <div class="leader-photo-box gold">
-                        <img src="assets/images/dr-ma-shaz.jpeg" alt="Dr. M. A. Shaz" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <img src="assets/images/dr-ma-shaz.jpeg" alt="Dr. M. A. Shaz" width="320" height="220" loading="lazy" decoding="async" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                         <div class="photo-fallback" style="display:none;"><span class="material-symbols-rounded" aria-hidden="true">person</span>MS</div>
                     </div>
                     <div class="leader-card-body">
@@ -601,7 +608,7 @@
                 </article>
                 <article class="leader-card reveal">
                     <div class="leader-photo-box">
-                        <img src="assets/images/dr-sterlin-leo-hudson.jpeg" alt="Dr. Sterlin Leo Hudson" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <img src="assets/images/dr-sterlin-leo-hudson.jpeg" alt="Dr. Sterlin Leo Hudson" width="320" height="220" loading="lazy" decoding="async" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                         <div class="photo-fallback" style="display:none;"><span class="material-symbols-rounded" aria-hidden="true">person</span>SL</div>
                     </div>
                     <div class="leader-card-body">
@@ -614,7 +621,7 @@
                 </article>
                 <article class="leader-card reveal">
                     <div class="leader-photo-box gold">
-                        <img src="assets/images/dr-ashish-bhatnagar.jpg" alt="Dr. Ashish Bhatnagar" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <img src="assets/images/dr-ashish-bhatnagar.jpg" alt="Dr. Ashish Bhatnagar" width="320" height="220" loading="lazy" decoding="async" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
                         <div class="photo-fallback" style="display:none;"><span class="material-symbols-rounded" aria-hidden="true">person</span>AB</div>
                     </div>
                     <div class="leader-card-body">
@@ -745,7 +752,7 @@
         <div class="footer-grid">
             <div class="footer-brand">
                 <a href="/" class="brand" aria-label="Banaras Hindu University">
-                    <img src="assets/images/bhu-emblem.png" alt="Banaras Hindu University Official Logo" class="brand-logo-full">
+                    <img src="assets/images/bhu-emblem.png" alt="Banaras Hindu University Official Logo" class="brand-logo-full" width="240" height="58" decoding="async">
                 </a>
                 <div class="footer-conf-name">ICNHAEM <span>2027</span></div>
                 <p>International Conference on Nanomaterials, Hydrogen and Advanced Energy Materials and Devices.</p>
@@ -796,7 +803,7 @@
     </div>
 </footer>
 
-<script src="assets/js/main.js?v=4.6" defer></script>
+<script src="assets/js/main.js?v=5.0" defer></script>
 <script>
 (function () {
     'use strict';
