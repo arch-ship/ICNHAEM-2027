@@ -36,7 +36,7 @@
             if (e.key === 'Escape') closeMenu();
         });
         window.addEventListener('resize', function () {
-            if (window.innerWidth > 900) closeMenu();
+            if (window.innerWidth > 980) closeMenu();
         });
     }
 
@@ -54,6 +54,10 @@
         return clean.replace(/\.html$/, '');
     }
     var currentRoute = normalizeRoute(location.pathname);
+    if (currentRoute === 'home' && location.hash && location.hash.toLowerCase() === '#faq') {
+        location.replace('/faq');
+        return;
+    }
     document.querySelectorAll('.nav-link, .mobile-nav a').forEach(function (link) {
         if (link.classList.contains('mobile-cta')) return;
         var targetRoute = normalizeRoute(link.getAttribute('href') || '');
@@ -278,6 +282,7 @@
                             about: 'https://icnhaem2027.com/about',
                             abstract: 'https://icnhaem2027.com/abstract',
                             registration: 'https://icnhaem2027.com/registration',
+                            faq: 'https://icnhaem2027.com/faq',
                             portal: 'https://icnhaem2027.com/portal',
                             contact: 'https://icnhaem2027.com/contact',
                             terms: 'https://icnhaem2027.com/terms'
