@@ -3344,3 +3344,166 @@ body.modal-open {
         padding: 16px 14px;
     }
 }
+
+/* ---------- V25: Calendar Button, Travel Distance Grid, Portal Receipt/Revision & Admin Bulk Bar ---------- */
+.countdown-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+.travel-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 14px 0 18px;
+}
+.travel-chip {
+    padding: 11px 13px;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+}
+.travel-chip .material-symbols-rounded {
+    color: var(--maroon);
+    background: var(--maroon-soft);
+    padding: 6px;
+    border-radius: 8px;
+    flex-shrink: 0;
+}
+.travel-chip strong {
+    display: block;
+    font-size: 0.86rem;
+    color: var(--ink);
+    line-height: 1.25;
+}
+.travel-chip span {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 2px;
+}
+.portal-item-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+.portal-remarks-box {
+    margin-top: 8px;
+    padding: 8px 11px;
+    border-radius: 8px;
+    background: var(--gold-soft);
+    border-left: 3px solid var(--gold-light);
+    font-size: 0.82rem;
+    color: var(--ink);
+}
+.receipt-sheet {
+    border: 1.5px solid var(--line-strong);
+    border-radius: 12px;
+    overflow: hidden;
+    background: #FFFFFF;
+}
+.receipt-banner {
+    background: linear-gradient(135deg, #4B080B 0%, #7A1216 100%);
+    color: #FFFFFF;
+    padding: 18px 20px;
+    border-bottom: 3px solid var(--gold-light);
+    text-align: center;
+}
+.receipt-banner h4 {
+    color: #FFFFFF;
+    font-size: 1.08rem;
+    margin-bottom: 3px;
+}
+.receipt-banner p {
+    color: #FDE68A;
+    font-size: 0.78rem;
+    margin: 0;
+}
+.receipt-body {
+    padding: 18px 20px;
+}
+.receipt-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+}
+.receipt-table td {
+    padding: 8px 6px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+}
+.receipt-table td:first-child {
+    width: 38%;
+    font-weight: 700;
+    color: var(--muted);
+}
+.receipt-table tr:last-child td {
+    border-bottom: none;
+}
+.receipt-foot {
+    padding: 10px 20px 14px;
+    font-size: 0.74rem;
+    color: var(--muted);
+    text-align: center;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+}
+.admin-bulk-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    border-radius: 11px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+}
+.admin-review-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.admin-mini-input {
+    width: 100%;
+    padding: 6px 9px;
+    border-radius: 7px;
+    border: 1px solid var(--line-strong);
+    font-size: 0.8rem;
+    font-family: var(--font-sans);
+    background: #FFFFFF;
+    color: var(--ink);
+}
+@media (max-width: 640px) {
+    .travel-grid { grid-template-columns: 1fr; }
+    .admin-bulk-bar { flex-direction: column; align-items: stretch; }
+    .admin-bulk-bar .btn, .admin-bulk-bar .ss-wrap { width: 100%; }
+}
+@media print {
+    body.printing-receipt > *:not(main),
+    body.printing-receipt main > *:not(#receiptModal),
+    body.printing-receipt .no-print {
+        display: none !important;
+    }
+    body.printing-receipt #receiptModal {
+        position: static !important;
+        background: #FFFFFF !important;
+        padding: 0 !important;
+        display: block !important;
+        height: auto !important;
+    }
+    body.printing-receipt #receiptModal .portal-modal-card {
+        max-width: 100% !important;
+        max-height: none !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+    }
+}
