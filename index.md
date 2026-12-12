@@ -76,6 +76,7 @@ ICNHAEM-2027 provides participants with insights into the design, synthesis, and
 - [Submit Abstract](https://icnhaem2027.com/abstract)
 - [Conference Registration](https://icnhaem2027.com/registration)
 - [Participant Portal](https://icnhaem2027.com/portal)
+- [Frequently Asked Questions (FAQs)](https://icnhaem2027.com/faq)
 - [Contact & Support Tickets](https://icnhaem2027.com/contact)
 - [Terms, Conditions & Privacy Policy](https://icnhaem2027.com/terms)
 - [LLMs Directory](https://icnhaem2027.com/llms.txt)
