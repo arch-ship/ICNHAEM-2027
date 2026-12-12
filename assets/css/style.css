@@ -3507,3 +3507,13 @@ body.modal-open {
         padding: 0 !important;
     }
 }
+
+/* ---------- V26: 7-Item Navbar Responsive Fit (with FAQs tab) ---------- */
+@media (max-width: 1180px) {
+    .nav { gap: 2px; }
+    .nav-link { padding: 8px 10px; font-size: 0.88rem; }
+}
+@media (max-width: 980px) {
+    .nav, .nav-cta { display: none; }
+    .menu-toggle { display: inline-flex; }
+}
