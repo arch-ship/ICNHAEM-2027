@@ -25,7 +25,8 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="assets/css/style.css?v=5.0">
+    <script>if(location.hash&&location.hash.toLowerCase()==="#faq"){location.replace("/faq");}</script>
+    <link rel="stylesheet" href="assets/css/style.css?v=5.1">
     <link rel="describedby" type="text/plain" href="https://icnhaem2027.com/llms.txt">
     <link rel="alternate" type="text/markdown" href="https://icnhaem2027.com/index.md">
     <script type="application/ld+json">
@@ -166,60 +167,6 @@
                     "availability": "https://schema.org/InStock"
                 }
             ]
-        },
-        {
-            "@type": "FAQPage",
-            "@id": "https://icnhaem2027.com/#faq",
-            "mainEntity": [
-                {
-                    "@type": "Question",
-                    "name": "What are the important dates for abstract submission?",
-                    "acceptedAnswer": {
-                        "@type": "Answer",
-                        "text": "Abstract submission opens on 08 December 2026 and closes on 30 January 2027. Acceptance notifications will be sent by 04 February 2027, and the conference will be held from 18–20 March 2027 at the Department of Physics, Banaras Hindu University, Varanasi."
-                    }
-                },
-                {
-                    "@type": "Question",
-                    "name": "How do I format and submit my abstract?",
-                    "acceptedAnswer": {
-                        "@type": "Answer",
-                        "text": "Download the official one-page Word template (.docx) from the Abstract Submission page, prepare your original abstract, and upload it as a .doc or .docx file (max 10 MB). You will immediately receive a temporary Abstract ID by e-mail."
-                    }
-                },
-                {
-                    "@type": "Question",
-                    "name": "Do I need to create an account before submitting or registering?",
-                    "acceptedAnswer": {
-                        "@type": "Answer",
-                        "text": "No, creating an account is optional. You can submit an abstract or complete registration directly. Whenever you create an account on the Participant Portal using the same e-mail address, all your past submissions automatically link so you can track live acceptance and confirmation status."
-                    }
-                },
-                {
-                    "@type": "Question",
-                    "name": "What are the registration fees and what proof is required for PhD students?",
-                    "acceptedAnswer": {
-                        "@type": "Answer",
-                        "text": "Registration fees are Rs. 5,000/- for Faculty, Rs. 3,000/- for Post Doc. researchers, and Rs. 2,500/- for PhD Students. PhD students must upload a valid student ID or institutional proof (JPG, PNG, or PDF) along with their payment receipt."
-                    }
-                },
-                {
-                    "@type": "Question",
-                    "name": "Will accepted papers be published in indexed journals?",
-                    "acceptedAnswer": {
-                        "@type": "Answer",
-                        "text": "Yes, participants can opt for publication in an indexed journal during registration, subject to peer review and author willingness. You can also register without journal publication if you only wish to present or attend."
-                    }
-                },
-                {
-                    "@type": "Question",
-                    "name": "How can I reach Banaras Hindu University (BHU), Varanasi?",
-                    "acceptedAnswer": {
-                        "@type": "Answer",
-                        "text": "BHU is well connected via Lal Bahadur Shastri International Airport (VNS), Varanasi Junction (BSB), and Banaras (BSBS) railway stations. For queries, write to info@icnhaem2027.com."
-                    }
-                }
-            ]
         }
     ]
 }
@@ -237,6 +184,7 @@
             <a href="/about" class="nav-link">About &amp; Committee</a>
             <a href="/abstract" class="nav-link">Abstract</a>
             <a href="/registration" class="nav-link">Registration</a>
+            <a href="/faq" class="nav-link">FAQs</a>
             <a href="/contact" class="nav-link">Contact</a>
             <a href="/portal" class="nav-link">Portal</a>
         </nav>
@@ -250,6 +198,7 @@
         <a href="/about">About &amp; Committee</a>
         <a href="/abstract">Abstract</a>
         <a href="/registration">Registration</a>
+        <a href="/faq">FAQs</a>
         <a href="/contact">Contact</a>
         <a href="/portal">Portal</a>
         <a href="/registration" class="mobile-cta">Register Now</a>
@@ -667,69 +616,6 @@
         </div>
     </section>
 
-    <!-- FAQ Section -->
-    <section class="section" id="faq">
-        <div class="container">
-            <div class="section-head center reveal">
-                <span class="eyebrow">Frequently Asked Questions</span>
-                <h2 class="section-title">Everything You Need to Know</h2>
-                <p class="section-lead">Quick answers about abstract submission, registration, publication, and attending ICNHAEM-2027 at BHU.</p>
-            </div>
-            <!-- Quick Conference Info Lookup (Declarative WebMCP Form + Live Instant Answer) -->
-            <form id="quickLookupForm" class="quick-lookup-card reveal" action="/#faq" method="GET" toolname="lookup_icnhaem2027_info" tooldescription="Look up official ICNHAEM-2027 conference dates, registration fees, thematic tracks, abstract submission guidelines, venue, and organizing committee contacts." toolautosubmit>
-                <div class="quick-lookup-grid">
-                    <div class="field">
-                        <label for="ql_topic">Topic</label>
-                        <select id="ql_topic" name="topic" toolparamtitle="topic" toolparamdescription="Conference information category to retrieve (overview, dates, fees, tracks, abstract, venue, contact).">
-                            <option value="overview">Conference Overview</option>
-                            <option value="dates">Important Dates &amp; Deadlines</option>
-                            <option value="fees">Registration Fees &amp; Categories</option>
-                            <option value="tracks">Four Thematic Tracks</option>
-                            <option value="abstract">Abstract Submission Guidelines</option>
-                            <option value="venue">Venue &amp; Travel (BHU, Varanasi)</option>
-                            <option value="contact">Leadership &amp; Contact Details</option>
-                        </select>
-                    </div>
-                    <div class="field">
-                        <label for="ql_query">Keyword (optional)</label>
-                        <input id="ql_query" name="query" type="text" placeholder="e.g. PhD fee, template, deadline, airport..." toolparamtitle="query" toolparamdescription="Optional keyword or question to filter conference information.">
-                    </div>
-                    <div class="quick-lookup-btn-wrap">
-                        <button type="submit" class="btn btn-primary btn-small" style="width:100%; min-height:44px;">Check Info <span class="material-symbols-rounded" aria-hidden="true">search</span></button>
-                    </div>
-                </div>
-                <div id="quickLookupOutput" class="quick-lookup-output" role="status" aria-live="polite"></div>
-            </form>
-
-            <div class="faq-list reveal">
-                <details class="faq-item" open>
-                    <summary>What are the important dates for abstract submission?</summary>
-                    <div class="faq-answer">Abstract submission opens on <strong>08 December 2026</strong> and closes on <strong>30 January 2027</strong>. Acceptance notifications will be sent by <strong>04 February 2027</strong>, and the conference will be held from <strong>18–20 March 2027</strong> at the Department of Physics, Banaras Hindu University, Varanasi.</div>
-                </details>
-                <details class="faq-item">
-                    <summary>How do I format and submit my abstract?</summary>
-                    <div class="faq-answer">Download the official one-page Word template (.docx) from the <a href="/abstract"><strong>Abstract Submission</strong></a> page, prepare your original abstract, and upload it as a <code>.doc</code> or <code>.docx</code> file (max 10 MB). You will immediately receive a temporary Abstract ID (e.g., <code>ICNHAEM-ABS-0001</code>) by e-mail.</div>
-                </details>
-                <details class="faq-item">
-                    <summary>Do I need to create an account before submitting or registering?</summary>
-                    <div class="faq-answer">No, creating an account is optional. You can submit an abstract or complete registration directly. Whenever you create an account on the <a href="/portal"><strong>Participant Portal</strong></a> using the <strong>same e-mail address</strong>, all your past submissions automatically link so you can track live acceptance and confirmation status.</div>
-                </details>
-                <details class="faq-item">
-                    <summary>What are the registration fees and what proof is required for PhD students?</summary>
-                    <div class="faq-answer">Registration fees are <strong>Rs. 5,000/-</strong> for Faculty, <strong>Rs. 3,000/-</strong> for Post Doc. researchers, and <strong>Rs. 2,500/-</strong> for PhD Students. PhD students must upload a valid student ID or institutional proof (JPG, PNG, or PDF) along with their payment receipt on the <a href="/registration"><strong>Registration</strong></a> page.</div>
-                </details>
-                <details class="faq-item">
-                    <summary>Will accepted papers be published in indexed journals?</summary>
-                    <div class="faq-answer">Yes, participants can opt for publication in an indexed journal during registration (subject to peer review and author willingness). You can also register without journal publication if you only wish to present or attend.</div>
-                </details>
-                <details class="faq-item">
-                    <summary>How can I reach Banaras Hindu University (BHU), Varanasi?</summary>
-                    <div class="faq-answer">BHU is well connected via <strong>Lal Bahadur Shastri International Airport (VNS)</strong>, <strong>Varanasi Junction (BSB)</strong>, and <strong>Banaras (BSBS)</strong> railway stations. For any queries, write to <a href="mailto:info@icnhaem2027.com"><strong>info@icnhaem2027.com</strong></a> or reach the Organizing Secretaries listed on the <a href="/contact"><strong>Contact</strong></a> page.</div>
-                </details>
-            </div>
-        </div>
-    </section>
-
     <!-- CTA -->
     <section class="section-sm">
         <div class="container">
@@ -776,7 +662,7 @@
                     <li><a href="/about#committee">Organizing &amp; Advisory</a></li>
                     <li><a href="/about#dedication">Prof. O. N. Srivastava</a></li>
                     <li><a href="/registration#fees">Registration Fees</a></li>
-                    <li><a href="/#faq">FAQs</a></li>
+                    <li><a href="/faq">FAQs</a></li>
                     <li><a href="/terms">Terms &amp; Conditions</a></li>
                 </ul>
             </div>
@@ -803,7 +689,7 @@
     </div>
 </footer>
 
-<script src="assets/js/main.js?v=5.0" defer></script>
+<script src="assets/js/main.js?v=5.1" defer></script>
 <script>
 (function () {
     'use strict';
@@ -817,7 +703,7 @@
             dedicatedTo: 'Padma Shri Prof. O. N. Srivastava (31.12.1942 - 24.04.2021)',
             email: 'info@icnhaem2027.com',
             summary: 'ICNHAEM-2027 will be held on 18–20 March 2027 at the Department of Physics, Banaras Hindu University (BHU), Varanasi, dedicated to Padma Shri Prof. O. N. Srivastava.',
-            urls: { home: 'https://icnhaem2027.com/', about: 'https://icnhaem2027.com/about', abstract: 'https://icnhaem2027.com/abstract', registration: 'https://icnhaem2027.com/registration', portal: 'https://icnhaem2027.com/portal', contact: 'https://icnhaem2027.com/contact', terms: 'https://icnhaem2027.com/terms' }
+            urls: { home: 'https://icnhaem2027.com/', about: 'https://icnhaem2027.com/about', abstract: 'https://icnhaem2027.com/abstract', registration: 'https://icnhaem2027.com/registration', faq: 'https://icnhaem2027.com/faq', portal: 'https://icnhaem2027.com/portal', contact: 'https://icnhaem2027.com/contact', terms: 'https://icnhaem2027.com/terms' }
         },
         dates: {
             summary: 'Abstract Submission Opens: 08 Dec 2026 | Closing Date: 30 Jan 2027 | Acceptance Intimation: 04 Feb 2027 | Conference: 18–20 March 2027 (BHU, Varanasi).',
