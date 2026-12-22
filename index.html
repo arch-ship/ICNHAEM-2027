@@ -26,7 +26,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
     <script>if(location.hash&&location.hash.toLowerCase()==="#faq"){location.replace("/faq");}</script>
-    <link rel="stylesheet" href="assets/css/style.css?v=5.1">
+    <link rel="stylesheet" href="assets/css/style.css?v=5.3">
     <link rel="describedby" type="text/plain" href="https://icnhaem2027.com/llms.txt">
     <link rel="alternate" type="text/markdown" href="https://icnhaem2027.com/index.md">
     <script type="application/ld+json">
@@ -221,7 +221,8 @@
 
 <main>
     <!-- Hero -->
-    <section class="hero">
+    <section class="hero hero-living">
+        <canvas id="grapheneHeroCanvas" class="graphene-canvas" aria-hidden="true"></canvas>
         <div class="container hero-inner">
             <div>
                 <div class="hero-conf-bar">
@@ -263,6 +264,12 @@
                     </div>
                 </div>
             </div>
+        </div>
+        <div class="hero-motion-bar">
+            <button type="button" id="toggleGrapheneMotion" class="hero-motion-btn" aria-pressed="false" title="Pause or play Graphene Lattice animation">
+                <span class="hero-motion-dot" aria-hidden="true"></span>
+                <span>Graphene Lattice · </span><span class="motion-label">Pause Motion</span>
+            </button>
         </div>
     </section>
 
@@ -326,141 +333,70 @@
                 <h2 class="section-title">Four Pillars of Future Energy Research</h2>
                 <p class="section-lead">Original research abstracts are invited across all four thematic tracks of ICNHAEM-2027.</p>
             </div>
-            <div class="grid grid-2">
-                <article class="card theme-card theme-visual-card reveal">
-                    <div class="theme-card-banner">
-                        <img src="assets/images/track-01.jpg" alt="2D graphene nanosheets and nanomaterials lattice" class="theme-banner-img" width="640" height="360" loading="lazy" decoding="async" onload="this.parentElement.classList.add('has-photo')" onerror="if(!this.dataset.pngTried){this.dataset.pngTried='1';this.src=this.src.replace(/\.jpg$/,'.png');}else{this.style.display='none';}">
-                        <svg class="theme-banner-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <polygon points="60,12 96,33 96,75 60,96 24,75 24,33"/>
-                            <polygon points="60,28 82,41 82,67 60,80 38,67 38,41"/>
-                            <circle cx="60" cy="54" r="6" fill="currentColor"/>
-                        </svg>
-                        <div class="theme-banner-content">
-                            <span class="theme-banner-pill">Track 01 · Nanomaterials</span>
-                            <div class="theme-banner-icon"><span class="material-symbols-rounded" aria-hidden="true">grain</span></div>
-                        </div>
-                    </div>
-                    <div class="theme-card-body">
-                        <h3 class="card-title">Nanomaterials for Energy and Functional Applications</h3>
-                        <div class="theme-card-tags">
-                            <span class="theme-tag">Graphene &amp; MXenes</span>
-                            <span class="theme-tag">Nanocomposites</span>
-                            <span class="theme-tag">Surface Doping</span>
-                        </div>
-                        <ul>
-                            <li>Synthesis and design of nanostructured materials (nanoparticles, nanowires, nanosheets)</li>
-                            <li>2D materials (graphene, MXenes, TMDs, silicene) and their heterostructures</li>
-                            <li>Nanocomposites and hybrid nanostructures for energy applications</li>
-                            <li>Surface engineering, doping, and defect functionalization of materials</li>
-                        </ul>
-                        <div class="theme-card-foot">
-                            <a href="/abstract" class="theme-card-link">Submit Abstract in Track 01 <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
-                        </div>
-                    </div>
-                </article>
+            <div class="specimen-stage reveal" data-specimen-stage>
+                <div class="specimen-nav" role="tablist" aria-label="ICNHAEM-2027 Scientific Tracks">
+                    <button type="button" class="specimen-row is-active" role="tab" aria-selected="true" data-track-idx="0">
+                        <span class="specimen-row-num">01</span>
+                        <span class="specimen-row-meta">
+                            <span class="specimen-row-kicker">Track 01 · Nanomaterials</span>
+                            <span class="specimen-row-title">Nanomaterials for Energy &amp; Functional Applications</span>
+                        </span>
+                        <span class="material-symbols-rounded specimen-row-arrow" aria-hidden="true">chevron_right</span>
+                    </button>
+                    <button type="button" class="specimen-row" role="tab" aria-selected="false" data-track-idx="1">
+                        <span class="specimen-row-num">02</span>
+                        <span class="specimen-row-meta">
+                            <span class="specimen-row-kicker">Track 02 · Hydrogen</span>
+                            <span class="specimen-row-title">Hydrogen Generation, Storage &amp; Utilization</span>
+                        </span>
+                        <span class="material-symbols-rounded specimen-row-arrow" aria-hidden="true">chevron_right</span>
+                    </button>
+                    <button type="button" class="specimen-row" role="tab" aria-selected="false" data-track-idx="2">
+                        <span class="specimen-row-num">03</span>
+                        <span class="specimen-row-meta">
+                            <span class="specimen-row-kicker">Track 03 · Energy Storage</span>
+                            <span class="specimen-row-title">Advanced Energy Materials &amp; Storage Devices</span>
+                        </span>
+                        <span class="material-symbols-rounded specimen-row-arrow" aria-hidden="true">chevron_right</span>
+                    </button>
+                    <button type="button" class="specimen-row" role="tab" aria-selected="false" data-track-idx="3">
+                        <span class="specimen-row-num">04</span>
+                        <span class="specimen-row-meta">
+                            <span class="specimen-row-kicker">Track 04 · Sustainable Energy</span>
+                            <span class="specimen-row-title">Emerging &amp; Sustainable Energy Technologies</span>
+                        </span>
+                        <span class="material-symbols-rounded specimen-row-arrow" aria-hidden="true">chevron_right</span>
+                    </button>
+                </div>
 
-                <article class="card theme-card theme-visual-card reveal">
-                    <div class="theme-card-banner">
-                        <img src="assets/images/track-02.jpg" alt="Electrocatalytic water splitting and hydrogen bubbles" class="theme-banner-img" width="640" height="360" loading="lazy" decoding="async" onload="this.parentElement.classList.add('has-photo')" onerror="if(!this.dataset.pngTried){this.dataset.pngTried='1';this.src=this.src.replace(/\.jpg$/,'.png');}else{this.style.display='none';}">
-                        <svg class="theme-banner-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <circle cx="42" cy="60" r="20"/>
-                            <circle cx="80" cy="46" r="14"/>
-                            <circle cx="80" cy="78" r="14"/>
-                            <line x1="60" y1="53" x2="67" y2="50"/>
-                            <line x1="60" y1="68" x2="67" y2="73"/>
-                        </svg>
-                        <div class="theme-banner-content">
-                            <span class="theme-banner-pill">Track 02 · Hydrogen</span>
-                            <div class="theme-banner-icon"><span class="material-symbols-rounded" aria-hidden="true">water_drop</span></div>
+                <div class="specimen-viewport" role="tabpanel" aria-live="polite">
+                    <div class="specimen-lab-header">
+                        <canvas class="specimen-sim-canvas" aria-hidden="true"></canvas>
+                        <div class="specimen-lab-scrim" aria-hidden="true"></div>
+                        <div class="specimen-lab-overlay">
+                            <span class="specimen-lab-pill"><span class="dot" aria-hidden="true"></span><span data-spec-pill>Track 01 · Nanomaterials</span></span>
+                            <span class="specimen-lab-badge"><span class="material-symbols-rounded" aria-hidden="true">science</span><span data-spec-sim>2D Graphene &amp; MXene Lattice</span></span>
                         </div>
                     </div>
-                    <div class="theme-card-body">
-                        <h3 class="card-title">Hydrogen Generation, Storage and Utilization</h3>
-                        <div class="theme-card-tags">
-                            <span class="theme-tag">Water Splitting</span>
-                            <span class="theme-tag">Metal Hydrides</span>
-                            <span class="theme-tag">Fuel Cells</span>
+                    <div class="specimen-detail-body">
+                        <h3 class="specimen-detail-title" data-spec-title>Nanomaterials for Energy and Functional Applications</h3>
+                        <div class="specimen-chips" data-spec-chips>
+                            <span class="specimen-chip">Graphene &amp; MXenes</span>
+                            <span class="specimen-chip">Nanocomposites</span>
+                            <span class="specimen-chip">Surface Doping</span>
                         </div>
-                        <ul>
-                            <li>Electrocatalytic and photocatalytic water splitting for hydrogen production</li>
-                            <li>Metal hydrides, complex hydrides, and MOF/porous materials for hydrogen storage</li>
-                            <li>Hydrogen adsorption/desorption kinetics, thermodynamics and reversibility</li>
-                            <li>Fuel cells and hydrogen-based electrochemical energy conversion devices</li>
-                        </ul>
-                        <div class="theme-card-foot">
-                            <a href="/abstract" class="theme-card-link">Submit Abstract in Track 02 <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
+                        <div class="specimen-subgrid" data-spec-subgrid>
+                            <div class="specimen-subcard"><span class="sub-idx">01</span><span>Synthesis and design of nanostructured materials (nanoparticles, nanowires, nanosheets)</span></div>
+                            <div class="specimen-subcard"><span class="sub-idx">02</span><span>2D materials (graphene, MXenes, TMDs, silicene) and their heterostructures</span></div>
+                            <div class="specimen-subcard"><span class="sub-idx">03</span><span>Nanocomposites and hybrid nanostructures for energy applications</span></div>
+                            <div class="specimen-subcard"><span class="sub-idx">04</span><span>Surface engineering, doping, and defect functionalization of materials</span></div>
                         </div>
-                    </div>
-                </article>
-
-                <article class="card theme-card theme-visual-card reveal">
-                    <div class="theme-card-banner">
-                        <img src="assets/images/track-03.jpg" alt="Solid-state battery and supercapacitor electrode architecture" class="theme-banner-img" width="640" height="360" loading="lazy" decoding="async" onload="this.parentElement.classList.add('has-photo')" onerror="if(!this.dataset.pngTried){this.dataset.pngTried='1';this.src=this.src.replace(/\.jpg$/,'.png');}else{this.style.display='none';}">
-                        <svg class="theme-banner-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <rect x="26" y="28" width="68" height="64" rx="10"/>
-                            <path d="M64 42L50 62H62L56 80L72 58H60L64 42Z" fill="currentColor"/>
-                        </svg>
-                        <div class="theme-banner-content">
-                            <span class="theme-banner-pill">Track 03 · Energy Storage</span>
-                            <div class="theme-banner-icon"><span class="material-symbols-rounded" aria-hidden="true">battery_charging_full</span></div>
+                        <div class="specimen-detail-foot">
+                            <a href="/abstract" class="btn btn-primary btn-small" data-spec-cta>Submit Abstract in Track 01 <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
+                            <span class="specimen-key-hint"><span class="material-symbols-rounded" aria-hidden="true">keyboard_arrow_down</span> Select any track or use arrow keys</span>
                         </div>
                     </div>
-                    <div class="theme-card-body">
-                        <h3 class="card-title">Advanced Energy Materials and Storage Devices</h3>
-                        <div class="theme-card-tags">
-                            <span class="theme-tag">Li / Na / K-Ion</span>
-                            <span class="theme-tag">Supercapacitors</span>
-                            <span class="theme-tag">Solid-State</span>
-                        </div>
-                        <ul>
-                            <li>Lithium-ion, sodium-ion, potassium-ion and beyond-lithium battery technologies</li>
-                            <li>Supercapacitors, hybrid capacitors and high-power energy storage systems</li>
-                            <li>Solid-state electrolyte and next-generation battery architectures</li>
-                            <li>Electrode materials design, interface engineering and performance optimization</li>
-                        </ul>
-                        <div class="theme-card-foot">
-                            <a href="/abstract" class="theme-card-link">Submit Abstract in Track 03 <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
-                        </div>
-                    </div>
-                </article>
-
-                <article class="card theme-card theme-visual-card reveal">
-                    <div class="theme-card-banner">
-                        <img src="assets/images/track-04.jpg" alt="Flexible perovskite solar photovoltaic and sustainable energy devices" class="theme-banner-img" width="640" height="360" loading="lazy" decoding="async" onload="this.parentElement.classList.add('has-photo')" onerror="if(!this.dataset.pngTried){this.dataset.pngTried='1';this.src=this.src.replace(/\.jpg$/,'.png');}else{this.style.display='none';}">
-                        <svg class="theme-banner-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <circle cx="60" cy="60" r="20"/>
-                            <line x1="60" y1="18" x2="60" y2="30"/>
-                            <line x1="60" y1="90" x2="60" y2="102"/>
-                            <line x1="18" y1="60" x2="30" y2="60"/>
-                            <line x1="90" y1="60" x2="102" y2="60"/>
-                            <line x1="30" y1="30" x2="39" y2="39"/>
-                            <line x1="81" y1="81" x2="90" y2="90"/>
-                            <line x1="90" y1="30" x2="81" y2="39"/>
-                            <line x1="39" y1="81" x2="30" y2="90"/>
-                        </svg>
-                        <div class="theme-banner-content">
-                            <span class="theme-banner-pill">Track 04 · Sustainable Energy</span>
-                            <div class="theme-banner-icon"><span class="material-symbols-rounded" aria-hidden="true">eco</span></div>
-                        </div>
-                    </div>
-                    <div class="theme-card-body">
-                        <h3 class="card-title">Emerging and Sustainable Energy Technologies</h3>
-                        <div class="theme-card-tags">
-                            <span class="theme-tag">Photovoltaics</span>
-                            <span class="theme-tag">Redox Flow</span>
-                            <span class="theme-tag">Wearable Energy</span>
-                        </div>
-                        <ul>
-                            <li>Nanomaterials for photovoltaics, thermoelectric and energy harvesting</li>
-                            <li>Redox flow batteries and grid-scale energy storage solutions</li>
-                            <li>Green synthesis routes and eco-friendly/sustainable energy materials</li>
-                            <li>Integration of nanomaterials in flexible, wearable and miniaturized energy devices</li>
-                        </ul>
-                        <div class="theme-card-foot">
-                            <a href="/abstract" class="theme-card-link">Submit Abstract in Track 04 <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
-                        </div>
-                    </div>
-                </article>
+                </div>
             </div>
         </div>
     </section>
@@ -595,23 +531,83 @@
                 <h2 class="section-title">Plan Your Attendance</h2>
             </div>
 
-            <div class="timeline reveal" style="margin-bottom: 32px;">
-                <div class="timeline-item"><div class="timeline-date">08 December 2026</div><div class="timeline-title">Abstract Submission Opens</div></div>
-                <div class="timeline-item"><div class="timeline-date">30 January 2027</div><div class="timeline-title">Abstract Closing Date</div></div>
-                <div class="timeline-item"><div class="timeline-date">04 February 2027</div><div class="timeline-title">Intimation of Acceptance</div></div>
-                <div class="timeline-item"><div class="timeline-date">To Be Announced</div><div class="timeline-title">Registration Deadline</div></div>
-                <div class="timeline-item featured"><div class="timeline-date">18–20 March 2027</div><div class="timeline-title">ICNHAEM-2027 Conference at BHU, Varanasi</div></div>
+            <div class="living-timeline reveal" data-living-timeline>
+                <div class="living-timeline-rail">
+                    <div class="living-timeline-progress" aria-hidden="true"></div>
+                    <button type="button" class="lt-step is-active" aria-pressed="true" data-date="08 December 2026" data-detail="Online portal opens for one-page original abstract submissions across all four thematic tracks.">
+                        <span class="lt-node">1</span>
+                        <span class="lt-date">08 December 2026</span>
+                        <span class="lt-title">Abstract Submission Opens</span>
+                    </button>
+                    <button type="button" class="lt-step" aria-pressed="false" data-date="30 January 2027" data-detail="Final deadline to submit new abstracts or upload revisions to pending abstracts via the Participant Portal.">
+                        <span class="lt-node">2</span>
+                        <span class="lt-date">30 January 2027</span>
+                        <span class="lt-title">Abstract Closing Date</span>
+                    </button>
+                    <button type="button" class="lt-step" aria-pressed="false" data-date="04 February 2027" data-detail="Scientific committee communicates peer-review acceptance decisions via e-mail and live portal alerts.">
+                        <span class="lt-node">3</span>
+                        <span class="lt-date">04 February 2027</span>
+                        <span class="lt-title">Intimation of Acceptance</span>
+                    </button>
+                    <button type="button" class="lt-step" aria-pressed="false" data-date="To Be Announced" data-detail="Delegate registration closing date will be announced alongside official payment verification instructions.">
+                        <span class="lt-node">4</span>
+                        <span class="lt-date">To Be Announced</span>
+                        <span class="lt-title">Registration Deadline</span>
+                    </button>
+                    <button type="button" class="lt-step featured" aria-pressed="false" data-date="18–20 March 2027" data-detail="Three-day international conference hosted at the Department of Physics, Banaras Hindu University, Varanasi.">
+                        <span class="lt-node">5</span>
+                        <span class="lt-date">18–20 March 2027</span>
+                        <span class="lt-title">ICNHAEM-2027 at BHU, Varanasi</span>
+                    </button>
+                </div>
+                <div class="lt-callout">
+                    <span data-lt-callout><span><strong>08 December 2026:</strong> Online portal opens for one-page original abstract submissions across all four thematic tracks.</span></span>
+                    <button type="button" class="btn btn-ghost btn-small" data-ics="all"><span class="material-symbols-rounded" aria-hidden="true">calendar_add_on</span> Save Key Dates (.ics)</button>
+                </div>
             </div>
 
-            <div class="table-wrap reveal">
-                <table>
-                    <thead><tr><th>Registration Category</th><th>Registration Amount</th><th>Action</th></tr></thead>
-                    <tbody>
-                        <tr><td><strong>Faculty</strong></td><td class="fee-amount">Rs. 5,000/-</td><td><a href="/registration">Register &rarr;</a></td></tr>
-                        <tr><td><strong>Post Doc.</strong></td><td class="fee-amount">Rs. 3,000/-</td><td><a href="/registration">Register &rarr;</a></td></tr>
-                        <tr><td><strong>PhD Students</strong></td><td class="fee-amount">Rs. 2,500/-</td><td><a href="/registration">Register &rarr;</a></td></tr>
-                    </tbody>
-                </table>
+            <div class="living-fee-grid reveal">
+                <article class="living-fee-card is-selected" data-fee-key="faculty" data-fee-option="Faculty" data-fee-amount="5000" aria-pressed="true">
+                    <div class="living-fee-top">
+                        <span class="living-fee-badge">Faculty &amp; Scientists</span>
+                        <span class="material-symbols-rounded" aria-hidden="true" style="color:var(--maroon);">school</span>
+                    </div>
+                    <div class="living-fee-price">Rs. 5,000/-</div>
+                    <p>For university faculty members, principal scientists, and R&amp;D professionals.</p>
+                    <ul class="living-fee-perks">
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Full 3-day technical session access</li>
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Conference kit &amp; official certificate</li>
+                    </ul>
+                    <a href="/registration?category=faculty" class="btn btn-primary btn-small" style="width:100%;">Register as Faculty <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
+                </article>
+
+                <article class="living-fee-card" data-fee-key="postdoc" data-fee-option="Post Doc." data-fee-amount="3000" aria-pressed="false">
+                    <div class="living-fee-top">
+                        <span class="living-fee-badge">Post Doc.</span>
+                        <span class="material-symbols-rounded" aria-hidden="true" style="color:var(--gold);">biotech</span>
+                    </div>
+                    <div class="living-fee-price">Rs. 3,000/-</div>
+                    <p>For post-doctoral fellows and research associates across energy and materials domains.</p>
+                    <ul class="living-fee-perks">
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Oral / poster presentation eligibility</li>
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Indexed journal publication option</li>
+                    </ul>
+                    <a href="/registration?category=postdoc" class="btn btn-ghost btn-small" style="width:100%;">Register as Post Doc. <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
+                </article>
+
+                <article class="living-fee-card" data-fee-key="phd" data-fee-option="PhD Students" data-fee-amount="2500" aria-pressed="false">
+                    <div class="living-fee-top">
+                        <span class="living-fee-badge">PhD Students</span>
+                        <span class="material-symbols-rounded" aria-hidden="true" style="color:var(--maroon);">menu_book</span>
+                    </div>
+                    <div class="living-fee-price">Rs. 2,500/-</div>
+                    <p>Subsidised fee for doctoral research scholars (valid student ID proof required).</p>
+                    <ul class="living-fee-perks">
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Full conference &amp; poster session access</li>
+                        <li><span class="material-symbols-rounded" aria-hidden="true">check_circle</span> Printable official confirmation receipt</li>
+                    </ul>
+                    <a href="/registration?category=phd" class="btn btn-ghost btn-small" style="width:100%;">Register as PhD Student <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
+                </article>
             </div>
         </div>
     </section>
@@ -689,7 +685,8 @@
     </div>
 </footer>
 
-<script src="assets/js/main.js?v=5.1" defer></script>
+<script src="assets/js/main.js?v=5.2" defer></script>
+<script src="assets/js/living-ui.js?v=5.2" defer></script>
 <script>
 (function () {
     'use strict';
