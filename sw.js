@@ -1,5 +1,5 @@
 /* ICNHAEM-2027 Lightweight PWA Service Worker (Offline Shell Only — Never Caches /api/ or POST) */
-const CACHE_NAME = 'icnhaem-2027-v5.1';
+const CACHE_NAME = 'icnhaem-2027-v5.3';
 const CORE_ASSETS = [
     '/',
     '/about',
@@ -10,8 +10,9 @@ const CORE_ASSETS = [
     '/portal',
     '/terms',
     '/manifest.json',
-    '/assets/css/style.css?v=5.1',
-    '/assets/js/main.js?v=5.1',
+    '/assets/css/style.css?v=5.3',
+    '/assets/js/main.js?v=5.2',
+    '/assets/js/living-ui.js?v=5.2',
     '/assets/images/favicon.svg',
     '/assets/images/icon-192.png'
 ];
