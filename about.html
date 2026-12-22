@@ -25,7 +25,7 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="assets/css/style.css?v=5.1">
+    <link rel="stylesheet" href="assets/css/style.css?v=5.3">
 </head>
 <body>
 
@@ -75,7 +75,7 @@
 </div>
 
 <main>
-    <section class="page-hero">
+    <section class="page-hero" data-living-hero="ambient">
         <div class="container">
             <div class="page-hero-top">
                 <div class="breadcrumb"><a href="/">Home</a><span>/</span>About &amp; Committee</div>
@@ -131,141 +131,70 @@
                 <h2 class="section-title">Scientific Tracks</h2>
                 <p class="section-lead">Four core research areas spanning synthesis, characterization, hydrogen systems, storage devices, and sustainable energy technologies.</p>
             </div>
-            <div class="grid grid-2">
-                <article class="card theme-card theme-visual-card reveal">
-                    <div class="theme-card-banner">
-                        <img src="assets/images/track-01.jpg" alt="2D graphene nanosheets and nanomaterials lattice" class="theme-banner-img" width="640" height="360" loading="lazy" decoding="async" onload="this.parentElement.classList.add('has-photo')" onerror="if(!this.dataset.pngTried){this.dataset.pngTried='1';this.src=this.src.replace(/\.jpg$/,'.png');}else{this.style.display='none';}">
-                        <svg class="theme-banner-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <polygon points="60,12 96,33 96,75 60,96 24,75 24,33"/>
-                            <polygon points="60,28 82,41 82,67 60,80 38,67 38,41"/>
-                            <circle cx="60" cy="54" r="6" fill="currentColor"/>
-                        </svg>
-                        <div class="theme-banner-content">
-                            <span class="theme-banner-pill">Track 01 · Nanomaterials</span>
-                            <div class="theme-banner-icon"><span class="material-symbols-rounded" aria-hidden="true">grain</span></div>
-                        </div>
-                    </div>
-                    <div class="theme-card-body">
-                        <h3 class="card-title">Nanomaterials for Energy and Functional Applications</h3>
-                        <div class="theme-card-tags">
-                            <span class="theme-tag">Graphene &amp; MXenes</span>
-                            <span class="theme-tag">Nanocomposites</span>
-                            <span class="theme-tag">Surface Doping</span>
-                        </div>
-                        <ul>
-                            <li>Synthesis and design of nanostructured materials (nanoparticles, nanowires, nanosheets)</li>
-                            <li>2D materials (graphene, MXenes, TMDs, silicene) and their heterostructures</li>
-                            <li>Nanocomposites and hybrid nanostructures for energy applications</li>
-                            <li>Surface engineering, doping, and defect functionalization of materials</li>
-                        </ul>
-                        <div class="theme-card-foot">
-                            <a href="/abstract" class="theme-card-link">Submit Abstract in Track 01 <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
-                        </div>
-                    </div>
-                </article>
+            <div class="specimen-stage reveal" data-specimen-stage>
+                <div class="specimen-nav" role="tablist" aria-label="ICNHAEM-2027 Scientific Tracks">
+                    <button type="button" class="specimen-row is-active" role="tab" aria-selected="true" data-track-idx="0">
+                        <span class="specimen-row-num">01</span>
+                        <span class="specimen-row-meta">
+                            <span class="specimen-row-kicker">Track 01 · Nanomaterials</span>
+                            <span class="specimen-row-title">Nanomaterials for Energy &amp; Functional Applications</span>
+                        </span>
+                        <span class="material-symbols-rounded specimen-row-arrow" aria-hidden="true">chevron_right</span>
+                    </button>
+                    <button type="button" class="specimen-row" role="tab" aria-selected="false" data-track-idx="1">
+                        <span class="specimen-row-num">02</span>
+                        <span class="specimen-row-meta">
+                            <span class="specimen-row-kicker">Track 02 · Hydrogen</span>
+                            <span class="specimen-row-title">Hydrogen Generation, Storage &amp; Utilization</span>
+                        </span>
+                        <span class="material-symbols-rounded specimen-row-arrow" aria-hidden="true">chevron_right</span>
+                    </button>
+                    <button type="button" class="specimen-row" role="tab" aria-selected="false" data-track-idx="2">
+                        <span class="specimen-row-num">03</span>
+                        <span class="specimen-row-meta">
+                            <span class="specimen-row-kicker">Track 03 · Energy Storage</span>
+                            <span class="specimen-row-title">Advanced Energy Materials &amp; Storage Devices</span>
+                        </span>
+                        <span class="material-symbols-rounded specimen-row-arrow" aria-hidden="true">chevron_right</span>
+                    </button>
+                    <button type="button" class="specimen-row" role="tab" aria-selected="false" data-track-idx="3">
+                        <span class="specimen-row-num">04</span>
+                        <span class="specimen-row-meta">
+                            <span class="specimen-row-kicker">Track 04 · Sustainable Energy</span>
+                            <span class="specimen-row-title">Emerging &amp; Sustainable Energy Technologies</span>
+                        </span>
+                        <span class="material-symbols-rounded specimen-row-arrow" aria-hidden="true">chevron_right</span>
+                    </button>
+                </div>
 
-                <article class="card theme-card theme-visual-card reveal">
-                    <div class="theme-card-banner">
-                        <img src="assets/images/track-02.jpg" alt="Electrocatalytic water splitting and hydrogen bubbles" class="theme-banner-img" width="640" height="360" loading="lazy" decoding="async" onload="this.parentElement.classList.add('has-photo')" onerror="if(!this.dataset.pngTried){this.dataset.pngTried='1';this.src=this.src.replace(/\.jpg$/,'.png');}else{this.style.display='none';}">
-                        <svg class="theme-banner-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <circle cx="42" cy="60" r="20"/>
-                            <circle cx="80" cy="46" r="14"/>
-                            <circle cx="80" cy="78" r="14"/>
-                            <line x1="60" y1="53" x2="67" y2="50"/>
-                            <line x1="60" y1="68" x2="67" y2="73"/>
-                        </svg>
-                        <div class="theme-banner-content">
-                            <span class="theme-banner-pill">Track 02 · Hydrogen</span>
-                            <div class="theme-banner-icon"><span class="material-symbols-rounded" aria-hidden="true">water_drop</span></div>
+                <div class="specimen-viewport" role="tabpanel" aria-live="polite">
+                    <div class="specimen-lab-header">
+                        <canvas class="specimen-sim-canvas" aria-hidden="true"></canvas>
+                        <div class="specimen-lab-scrim" aria-hidden="true"></div>
+                        <div class="specimen-lab-overlay">
+                            <span class="specimen-lab-pill"><span class="dot" aria-hidden="true"></span><span data-spec-pill>Track 01 · Nanomaterials</span></span>
+                            <span class="specimen-lab-badge"><span class="material-symbols-rounded" aria-hidden="true">science</span><span data-spec-sim>2D Graphene &amp; MXene Lattice</span></span>
                         </div>
                     </div>
-                    <div class="theme-card-body">
-                        <h3 class="card-title">Hydrogen Generation, Storage and Utilization</h3>
-                        <div class="theme-card-tags">
-                            <span class="theme-tag">Water Splitting</span>
-                            <span class="theme-tag">Metal Hydrides</span>
-                            <span class="theme-tag">Fuel Cells</span>
+                    <div class="specimen-detail-body">
+                        <h3 class="specimen-detail-title" data-spec-title>Nanomaterials for Energy and Functional Applications</h3>
+                        <div class="specimen-chips" data-spec-chips>
+                            <span class="specimen-chip">Graphene &amp; MXenes</span>
+                            <span class="specimen-chip">Nanocomposites</span>
+                            <span class="specimen-chip">Surface Doping</span>
                         </div>
-                        <ul>
-                            <li>Electrocatalytic and photocatalytic water splitting for hydrogen production</li>
-                            <li>Metal hydrides, complex hydrides, and MOF/porous materials for hydrogen storage</li>
-                            <li>Hydrogen adsorption/desorption kinetics, thermodynamics and reversibility</li>
-                            <li>Fuel cells and hydrogen-based electrochemical energy conversion devices</li>
-                        </ul>
-                        <div class="theme-card-foot">
-                            <a href="/abstract" class="theme-card-link">Submit Abstract in Track 02 <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
+                        <div class="specimen-subgrid" data-spec-subgrid>
+                            <div class="specimen-subcard"><span class="sub-idx">01</span><span>Synthesis and design of nanostructured materials (nanoparticles, nanowires, nanosheets)</span></div>
+                            <div class="specimen-subcard"><span class="sub-idx">02</span><span>2D materials (graphene, MXenes, TMDs, silicene) and their heterostructures</span></div>
+                            <div class="specimen-subcard"><span class="sub-idx">03</span><span>Nanocomposites and hybrid nanostructures for energy applications</span></div>
+                            <div class="specimen-subcard"><span class="sub-idx">04</span><span>Surface engineering, doping, and defect functionalization of materials</span></div>
                         </div>
-                    </div>
-                </article>
-
-                <article class="card theme-card theme-visual-card reveal">
-                    <div class="theme-card-banner">
-                        <img src="assets/images/track-03.jpg" alt="Solid-state battery and supercapacitor electrode architecture" class="theme-banner-img" width="640" height="360" loading="lazy" decoding="async" onload="this.parentElement.classList.add('has-photo')" onerror="if(!this.dataset.pngTried){this.dataset.pngTried='1';this.src=this.src.replace(/\.jpg$/,'.png');}else{this.style.display='none';}">
-                        <svg class="theme-banner-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <rect x="26" y="28" width="68" height="64" rx="10"/>
-                            <path d="M64 42L50 62H62L56 80L72 58H60L64 42Z" fill="currentColor"/>
-                        </svg>
-                        <div class="theme-banner-content">
-                            <span class="theme-banner-pill">Track 03 · Energy Storage</span>
-                            <div class="theme-banner-icon"><span class="material-symbols-rounded" aria-hidden="true">battery_charging_full</span></div>
+                        <div class="specimen-detail-foot">
+                            <a href="/abstract" class="btn btn-primary btn-small" data-spec-cta>Submit Abstract in Track 01 <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
+                            <span class="specimen-key-hint"><span class="material-symbols-rounded" aria-hidden="true">keyboard_arrow_down</span> Select any track or use arrow keys</span>
                         </div>
                     </div>
-                    <div class="theme-card-body">
-                        <h3 class="card-title">Advanced Energy Materials and Storage Devices</h3>
-                        <div class="theme-card-tags">
-                            <span class="theme-tag">Li / Na / K-Ion</span>
-                            <span class="theme-tag">Supercapacitors</span>
-                            <span class="theme-tag">Solid-State</span>
-                        </div>
-                        <ul>
-                            <li>Lithium-ion, sodium-ion, potassium-ion and beyond-lithium battery technologies</li>
-                            <li>Supercapacitors, hybrid capacitors and high-power energy storage systems</li>
-                            <li>Solid-state electrolyte and next-generation battery architectures</li>
-                            <li>Electrode materials design, interface engineering and performance optimization</li>
-                        </ul>
-                        <div class="theme-card-foot">
-                            <a href="/abstract" class="theme-card-link">Submit Abstract in Track 03 <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
-                        </div>
-                    </div>
-                </article>
-
-                <article class="card theme-card theme-visual-card reveal">
-                    <div class="theme-card-banner">
-                        <img src="assets/images/track-04.jpg" alt="Flexible perovskite solar photovoltaic and sustainable energy devices" class="theme-banner-img" width="640" height="360" loading="lazy" decoding="async" onload="this.parentElement.classList.add('has-photo')" onerror="if(!this.dataset.pngTried){this.dataset.pngTried='1';this.src=this.src.replace(/\.jpg$/,'.png');}else{this.style.display='none';}">
-                        <svg class="theme-banner-svg" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <circle cx="60" cy="60" r="20"/>
-                            <line x1="60" y1="18" x2="60" y2="30"/>
-                            <line x1="60" y1="90" x2="60" y2="102"/>
-                            <line x1="18" y1="60" x2="30" y2="60"/>
-                            <line x1="90" y1="60" x2="102" y2="60"/>
-                            <line x1="30" y1="30" x2="39" y2="39"/>
-                            <line x1="81" y1="81" x2="90" y2="90"/>
-                            <line x1="90" y1="30" x2="81" y2="39"/>
-                            <line x1="39" y1="81" x2="30" y2="90"/>
-                        </svg>
-                        <div class="theme-banner-content">
-                            <span class="theme-banner-pill">Track 04 · Sustainable Energy</span>
-                            <div class="theme-banner-icon"><span class="material-symbols-rounded" aria-hidden="true">eco</span></div>
-                        </div>
-                    </div>
-                    <div class="theme-card-body">
-                        <h3 class="card-title">Emerging and Sustainable Energy Technologies</h3>
-                        <div class="theme-card-tags">
-                            <span class="theme-tag">Photovoltaics</span>
-                            <span class="theme-tag">Redox Flow</span>
-                            <span class="theme-tag">Wearable Energy</span>
-                        </div>
-                        <ul>
-                            <li>Nanomaterials for photovoltaics, thermoelectric and energy harvesting</li>
-                            <li>Redox flow batteries and grid-scale energy storage solutions</li>
-                            <li>Green synthesis routes and eco-friendly/sustainable energy materials</li>
-                            <li>Integration of nanomaterials in flexible, wearable and miniaturized energy devices</li>
-                        </ul>
-                        <div class="theme-card-foot">
-                            <a href="/abstract" class="theme-card-link">Submit Abstract in Track 04 <span class="material-symbols-rounded" aria-hidden="true">arrow_forward</span></a>
-                        </div>
-                    </div>
-                </article>
+                </div>
             </div>
         </div>
     </section>
@@ -510,6 +439,7 @@
     </div>
 </footer>
 
-<script src="assets/js/main.js?v=5.1" defer></script>
+<script src="assets/js/main.js?v=5.2" defer></script>
+<script src="assets/js/living-ui.js?v=5.2" defer></script>
 </body>
 </html>
