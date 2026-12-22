@@ -25,7 +25,7 @@
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
-    <link rel="stylesheet" href="assets/css/style.css?v=5.1">
+    <link rel="stylesheet" href="assets/css/style.css?v=5.3">
 </head>
 <body>
 
@@ -75,7 +75,7 @@
 </div>
 
 <main>
-    <section class="page-hero">
+    <section class="page-hero" data-living-hero="ambient">
         <div class="container">
             <div class="page-hero-top">
                 <div class="breadcrumb"><a href="/">Home</a><span>/</span>Registration</div>
@@ -92,6 +92,33 @@
                 <span class="eyebrow">Registration Amount</span>
                 <h2 class="section-title">Registration Fees</h2>
                 <p class="section-lead">Official registration amounts as listed in the ICNHAEM-2027 conference brochure.</p>
+            </div>
+
+            <div class="living-fee-grid reveal" style="margin-bottom:22px;">
+                <article class="living-fee-card" data-fee-key="faculty" data-fee-option="Faculty" data-fee-amount="5000" role="button" tabindex="0" aria-pressed="false">
+                    <div class="living-fee-top">
+                        <span class="living-fee-badge">Faculty</span>
+                        <span class="material-symbols-rounded" aria-hidden="true" style="color:var(--maroon);">school</span>
+                    </div>
+                    <div class="living-fee-price">Rs. 5,000/-</div>
+                    <p>Faculty members &amp; scientists. Click to select this category in the form below.</p>
+                </article>
+                <article class="living-fee-card" data-fee-key="postdoc" data-fee-option="Post Doc." data-fee-amount="3000" role="button" tabindex="0" aria-pressed="false">
+                    <div class="living-fee-top">
+                        <span class="living-fee-badge">Post Doc.</span>
+                        <span class="material-symbols-rounded" aria-hidden="true" style="color:var(--gold);">biotech</span>
+                    </div>
+                    <div class="living-fee-price">Rs. 3,000/-</div>
+                    <p>Post-doctoral researchers. Click to select this category in the form below.</p>
+                </article>
+                <article class="living-fee-card" data-fee-key="phd" data-fee-option="PhD Students" data-fee-amount="2500" role="button" tabindex="0" aria-pressed="false">
+                    <div class="living-fee-top">
+                        <span class="living-fee-badge">PhD Students</span>
+                        <span class="material-symbols-rounded" aria-hidden="true" style="color:var(--maroon);">menu_book</span>
+                    </div>
+                    <div class="living-fee-price">Rs. 2,500/-</div>
+                    <p>Valid student ID / proof required. Click to select this category in the form below.</p>
+                </article>
             </div>
 
             <div class="table-wrap reveal">
@@ -311,7 +338,8 @@
     </div>
 </footer>
 
-<script src="assets/js/main.js?v=5.1" defer></script>
+<script src="assets/js/main.js?v=5.2" defer></script>
+<script src="assets/js/living-ui.js?v=5.2" defer></script>
 <script src="assets/js/smart-select.js?v=5.0" defer></script>
 <script src="assets/js/registration.js?v=5.0" defer></script>
 </body>
