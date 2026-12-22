@@ -3517,3 +3517,661 @@ body.modal-open {
     .nav, .nav-cta { display: none; }
     .menu-toggle { display: inline-flex; }
 }
+
+/* ==========================================================================
+   ICNHAEM-2027 — Modular Living UI Layer
+   Graphene Lattice Hero Canvas, Master-Detail Scientific Specimen Stage,
+   Interactive 5-Step Journey Timeline & Living Registration Fee Cards
+   ========================================================================== */
+
+/* ---------- 1. Living Graphene Lattice Hero & Ambient Page Hero ---------- */
+.hero.hero-living {
+    position: relative;
+    isolation: isolate;
+}
+.graphene-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    display: block;
+}
+.hero.hero-living .hero-inner {
+    position: relative;
+    z-index: 2;
+}
+.hero-motion-bar {
+    position: absolute;
+    right: clamp(16px, 2.5vw, 36px);
+    bottom: 18px;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.hero-motion-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    background: rgba(24, 10, 11, 0.72);
+    border: 1px solid rgba(245, 201, 99, 0.42);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #FDE68A;
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+.hero-motion-btn:hover {
+    background: rgba(86, 10, 13, 0.9);
+    border-color: #F5C963;
+    transform: translateY(-1px);
+}
+.hero-motion-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #F5C963;
+    box-shadow: 0 0 8px rgba(245, 201, 99, 0.85);
+    transition: opacity 0.2s ease, background 0.2s ease;
+}
+.hero-motion-btn.is-paused .hero-motion-dot {
+    background: #9CA3AF;
+    box-shadow: none;
+}
+
+/* Inner Page Hero Ambient Lattice */
+.page-hero[data-living-hero="ambient"] {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+.page-hero[data-living-hero="ambient"] .container {
+    position: relative;
+    z-index: 2;
+}
+
+/* Subtle Hero Photo Card Elevation */
+.hero.hero-living .hero-photo-card {
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+.hero.hero-living .hero-photo-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 26px 56px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- 2. Master-Detail Scientific Specimen Stage (Four Pillars) ---------- */
+.specimen-stage {
+    display: grid;
+    grid-template-columns: minmax(290px, 0.86fr) minmax(0, 1.34fr);
+    gap: 22px;
+    align-items: stretch;
+}
+.specimen-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.specimen-row {
+    position: relative;
+    width: 100%;
+    text-align: left;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 24px;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    border: 1.5px solid var(--line);
+    background: var(--surface);
+    cursor: pointer;
+    transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+    overflow: hidden;
+    touch-action: manipulation;
+}
+.specimen-row::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 14%;
+    bottom: 14%;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: transparent;
+    transition: background 0.22s ease, top 0.22s ease, bottom 0.22s ease;
+}
+.specimen-row:hover {
+    border-color: rgba(122, 18, 22, 0.35);
+    transform: translateX(4px);
+    box-shadow: 0 10px 24px rgba(86, 10, 13, 0.08);
+}
+.specimen-row.is-active {
+    background: linear-gradient(135deg, #FFFFFF 0%, #FDF6EC 100%);
+    border-color: var(--maroon);
+    box-shadow: 0 14px 32px rgba(86, 10, 13, 0.12);
+    transform: translateX(4px);
+}
+.specimen-row.is-active::before {
+    top: 0;
+    bottom: 0;
+    background: linear-gradient(180deg, var(--maroon) 0%, var(--gold-light) 100%);
+}
+.specimen-row-num {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: var(--maroon-soft);
+    color: var(--maroon);
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    flex-shrink: 0;
+    transition: background 0.22s ease, color 0.22s ease, transform 0.22s ease;
+}
+.specimen-row.is-active .specimen-row-num {
+    background: var(--maroon);
+    color: #FDE68A;
+    transform: scale(1.04);
+}
+.specimen-row-meta {
+    min-width: 0;
+}
+.specimen-row-kicker {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 3px;
+}
+.specimen-row.is-active .specimen-row-kicker {
+    color: var(--maroon);
+}
+.specimen-row-title {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.3;
+}
+.specimen-row-arrow {
+    color: var(--muted);
+    font-size: 1.2rem;
+    transition: transform 0.2s ease, color 0.2s ease;
+}
+.specimen-row.is-active .specimen-row-arrow,
+.specimen-row:hover .specimen-row-arrow {
+    color: var(--maroon);
+    transform: translateX(3px);
+}
+
+/* Right Master-Detail Viewport */
+.specimen-viewport {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 18px 44px rgba(24, 14, 15, 0.09);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+.specimen-lab-header {
+    position: relative;
+    height: 215px;
+    background: radial-gradient(circle at 25% 25%, #6A1014 0%, #3A070A 55%, #1F0507 100%);
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 18px 24px;
+    border-bottom: 3px solid var(--gold-light);
+}
+.specimen-sim-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    pointer-events: none;
+}
+.specimen-lab-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(20, 4, 6, 0.14) 0%, rgba(20, 4, 6, 0.35) 55%, rgba(20, 4, 6, 0.84) 100%);
+    pointer-events: none;
+}
+.specimen-lab-overlay {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+.specimen-lab-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: rgba(24, 8, 10, 0.68);
+    border: 1px solid rgba(245, 201, 99, 0.5);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #FDE68A;
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.specimen-lab-pill .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #F5C963;
+    box-shadow: 0 0 8px #F5C963;
+}
+.specimen-lab-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #FFFFFF;
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+
+.specimen-detail-body {
+    padding: 24px 26px 26px;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    animation: specimenFade 0.28s ease;
+}
+@keyframes specimenFade {
+    from { opacity: 0.45; transform: translateY(5px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.specimen-detail-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.2rem, 1.9vw, 1.48rem);
+    font-weight: 800;
+    color: var(--maroon-dark);
+    margin-bottom: 10px;
+    line-height: 1.25;
+}
+.specimen-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 18px;
+}
+.specimen-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: var(--maroon-soft);
+    border: 1px solid rgba(122, 18, 22, 0.16);
+    color: var(--maroon);
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+.specimen-subgrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+    flex: 1 1 auto;
+}
+.specimen-subcard {
+    padding: 14px 15px;
+    border-radius: 12px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.89rem;
+    line-height: 1.5;
+    color: var(--ink-soft);
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+.specimen-subcard:hover {
+    border-color: rgba(184, 134, 11, 0.45);
+    background: #FFFFFF;
+}
+.specimen-subcard .sub-idx {
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: var(--maroon);
+    background: var(--maroon-soft);
+    border-radius: 7px;
+    padding: 3px 7px;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+.specimen-detail-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+.specimen-key-hint {
+    font-size: 0.78rem;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* ---------- 3. Interactive 5-Step Journey Timeline ---------- */
+.living-timeline {
+    position: relative;
+    margin-bottom: 30px;
+}
+.living-timeline-rail {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+}
+.living-timeline-rail::before {
+    content: '';
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    top: 22px;
+    height: 3px;
+    background: var(--line-strong);
+    border-radius: 999px;
+    z-index: 0;
+}
+.living-timeline-progress {
+    position: absolute;
+    left: 24px;
+    top: 22px;
+    height: 3px;
+    width: 0%;
+    max-width: calc(100% - 48px);
+    background: linear-gradient(90deg, var(--maroon), var(--gold-light));
+    border-radius: 999px;
+    z-index: 1;
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lt-step {
+    position: relative;
+    z-index: 2;
+    text-align: left;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.lt-step:hover {
+    transform: translateY(-3px);
+    border-color: rgba(122, 18, 22, 0.35);
+    box-shadow: var(--shadow);
+}
+.lt-step.is-active {
+    border-color: var(--maroon);
+    box-shadow: 0 12px 28px rgba(86, 10, 13, 0.14);
+    background: linear-gradient(180deg, #FFFFFF 0%, #FDF6EC 100%);
+}
+.lt-step.featured {
+    background: linear-gradient(135deg, #4B080B 0%, #7A1216 100%);
+    border-color: var(--maroon);
+    color: #FFFFFF;
+}
+.lt-step.featured.is-active {
+    box-shadow: 0 14px 32px rgba(86, 10, 13, 0.28);
+    border-color: var(--gold-light);
+}
+.lt-node {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: var(--maroon-soft);
+    color: var(--maroon);
+    border: 2px solid var(--maroon);
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+}
+.lt-step.is-active .lt-node {
+    background: var(--maroon);
+    color: #FDE68A;
+}
+.lt-step.featured .lt-node {
+    background: var(--gold-light);
+    border-color: #FDE68A;
+    color: #18181B;
+}
+.lt-date {
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--maroon);
+}
+.lt-step.featured .lt-date {
+    color: #FDE68A;
+}
+.lt-title {
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.3;
+}
+.lt-step.featured .lt-title {
+    color: #FFFFFF;
+}
+.lt-callout {
+    margin-top: 14px;
+    padding: 13px 18px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--gold-light);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+}
+.lt-callout strong {
+    color: var(--maroon-dark);
+}
+
+/* ---------- 4. Living Registration Fee Cards ---------- */
+.living-fee-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+.living-fee-card {
+    position: relative;
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: 18px;
+    padding: 24px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    cursor: pointer;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.24s ease, box-shadow 0.24s ease;
+    box-shadow: var(--shadow-sm);
+}
+.living-fee-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(122, 18, 22, 0.4);
+    box-shadow: 0 16px 34px rgba(86, 10, 13, 0.1);
+}
+.living-fee-card.is-selected {
+    border-color: var(--maroon);
+    background: linear-gradient(180deg, #FFFFFF 0%, #FDF6EC 100%);
+    box-shadow: 0 18px 38px rgba(86, 10, 13, 0.14);
+}
+.living-fee-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.living-fee-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--maroon-soft);
+    color: var(--maroon);
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.living-fee-card.is-selected .living-fee-badge {
+    background: var(--maroon);
+    color: #FDE68A;
+}
+.living-fee-price {
+    font-family: var(--font-display);
+    font-size: clamp(1.65rem, 2.5vw, 2.1rem);
+    font-weight: 800;
+    color: var(--maroon-dark);
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+}
+.living-fee-card p {
+    font-size: 0.88rem;
+    color: var(--ink-soft);
+    margin: 0;
+    flex: 1 1 auto;
+}
+.living-fee-perks {
+    list-style: none;
+    margin: 4px 0 8px;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+    font-size: 0.84rem;
+    color: var(--muted);
+}
+.living-fee-perks li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+.living-fee-perks .material-symbols-rounded {
+    color: var(--gold);
+    font-size: 1rem;
+}
+
+/* ---------- 5. Responsive & Reduced Motion ---------- */
+@media (max-width: 1040px) {
+    .specimen-stage {
+        grid-template-columns: 1fr;
+    }
+    .specimen-nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .specimen-row:hover,
+    .specimen-row.is-active {
+        transform: translateY(-2px);
+    }
+    .living-timeline-rail {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .living-timeline-rail::before,
+    .living-timeline-progress {
+        display: none;
+    }
+}
+@media (max-width: 780px) {
+    .living-fee-grid {
+        grid-template-columns: 1fr;
+    }
+    .specimen-subgrid {
+        grid-template-columns: 1fr;
+    }
+}
+@media (max-width: 640px) {
+    .specimen-nav {
+        grid-template-columns: 1fr;
+    }
+    .specimen-row {
+        padding: 13px 14px;
+        gap: 11px;
+    }
+    .specimen-lab-header {
+        height: 175px;
+        padding: 14px 16px;
+    }
+    .specimen-detail-body {
+        padding: 18px 16px 20px;
+    }
+    .specimen-key-hint {
+        display: none;
+    }
+    .living-timeline-rail {
+        grid-template-columns: 1fr;
+    }
+    .hero-motion-bar {
+        position: static;
+        margin-top: 14px;
+        justify-content: flex-start;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .specimen-row,
+    .specimen-detail-body,
+    .lt-step,
+    .living-fee-card {
+        transition: none !important;
+        animation: none !important;
+    }
+}
