@@ -359,16 +359,37 @@
             }
         ];
 
+        function getBoundStore() {
+            if (typeof window === 'undefined') return null;
+            if (!window.__icnhaemWebMcpStore) {
+                window.__icnhaemWebMcpStore = typeof WeakSet === 'function' ? new WeakSet() : [];
+            }
+            return window.__icnhaemWebMcpStore;
+        }
+
+        function isCtxBound(ctx) {
+            var store = getBoundStore();
+            if (!store) return false;
+            return typeof store.has === 'function' ? store.has(ctx) : store.indexOf(ctx) !== -1;
+        }
+
+        function markCtxBound(ctx) {
+            var store = getBoundStore();
+            if (!store) return;
+            if (typeof store.add === 'function') store.add(ctx);
+            else if (store.indexOf(ctx) === -1) store.push(ctx);
+        }
+
         function bindCtx(ctx) {
-            if (!ctx || ctx.__icnhaemToolsBound) return;
+            if (!ctx || isCtxBound(ctx)) return;
             try {
                 if (typeof ctx.registerTool === 'function') {
-                    ctx.__icnhaemToolsBound = true;
+                    markCtxBound(ctx);
                     tools.forEach(function (tool) {
                         try { ctx.registerTool(tool); } catch (e) {}
                     });
                 } else if (typeof ctx.provideContext === 'function') {
-                    ctx.__icnhaemToolsBound = true;
+                    markCtxBound(ctx);
                     ctx.provideContext({ tools: tools });
                 }
             } catch (err) {}
@@ -376,8 +397,8 @@
 
         function run() {
             var list = [];
-            try { if (typeof document !== 'undefined' && document.modelContext) list.push(document.modelContext); } catch (e) {}
-            try { if (typeof navigator !== 'undefined' && navigator.modelContext && list.indexOf(navigator.modelContext) === -1) list.push(navigator.modelContext); } catch (e) {}
+            try { if (typeof navigator !== 'undefined' && navigator.modelContext) list.push(navigator.modelContext); } catch (e) {}
+            try { if (typeof document !== 'undefined' && document.modelContext && list.indexOf(document.modelContext) === -1) list.push(document.modelContext); } catch (e) {}
             list.forEach(bindCtx);
         }
 
