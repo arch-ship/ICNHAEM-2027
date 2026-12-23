@@ -1,0 +1,675 @@
+/* ==========================================================================
+   ICNHAEM-2027 — Modular Living UI Stylesheet (v5.3)
+   1. Scroll Progress Bar
+   2. Living Graphene Lattice Hero (Exact Demo Radial Maroon + Vignette, No Play/Pause)
+   3. Editorial Architectural Track Showcase (Four Pillars — Static SVG + Spotlight Hover)
+   4. Plan Your Attendance: 5-Step Journey Rail (.journey-wrap) + Living Fee Cards (.fee-card)
+   ========================================================================== */
+
+:root {
+    --maroon-abyss: #1F0608;
+    --gold-bright: #F5C963;
+    --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- 1. Subtle Top Scroll Progress Bar ---------- */
+.scroll-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 0%;
+    height: 3px;
+    background: linear-gradient(90deg, var(--gold), var(--gold-bright), var(--gold-light));
+    z-index: 1000;
+    pointer-events: none;
+    transition: width 0.08s linear;
+}
+
+/* ---------- 2. Living Graphene Lattice Hero (Exact Demo Background) ---------- */
+.hero.hero-living {
+    position: relative;
+    background: radial-gradient(circle at 20% 18%, #6D1014 0%, #4B080B 50%, #240507 100%);
+    color: #FFFFFF;
+    overflow: hidden;
+    isolation: isolate;
+}
+.hero.hero-living::before {
+    display: none;
+}
+.graphene-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 0;
+    cursor: crosshair;
+}
+.hero-vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 70% 45%, transparent 15%, rgba(22, 3, 5, 0.55) 100%);
+}
+.hero.hero-living .hero-inner {
+    position: relative;
+    z-index: 2;
+}
+.hero.hero-living .hero-title .accent {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 600;
+    color: var(--gold-bright);
+}
+.hero.hero-living .hero-note {
+    font-family: var(--font-serif);
+    font-style: italic;
+    color: rgba(253, 230, 138, 0.86);
+}
+.hero.hero-living .hero-photo-card {
+    transition: transform 0.35s var(--ease-smooth), box-shadow 0.35s ease;
+}
+.hero.hero-living .hero-photo-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 26px 56px rgba(0, 0, 0, 0.36);
+}
+
+/* Ambient Graphene Lattice on Inner Page Heroes */
+.page-hero[data-living-hero="ambient"] {
+    position: relative;
+    background: radial-gradient(circle at 20% 25%, #6D1014 0%, #4B080B 58%, #240507 100%);
+    overflow: hidden;
+    isolation: isolate;
+}
+.page-hero[data-living-hero="ambient"] .graphene-canvas {
+    pointer-events: none;
+    cursor: default;
+}
+.page-hero[data-living-hero="ambient"] .container {
+    position: relative;
+    z-index: 2;
+}
+
+/* ---------- 3. Redesigned Four Pillars: Editorial Architectural Track Showcase ---------- */
+.pillars-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+}
+.pillars-segmented {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 5px;
+    border-radius: 13px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    box-shadow: var(--shadow-sm);
+}
+.pillar-tab {
+    padding: 8px 14px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: transparent;
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    touch-action: manipulation;
+}
+.pillar-tab:hover {
+    color: var(--maroon);
+    background: var(--maroon-soft);
+}
+.pillar-tab.is-active {
+    background: linear-gradient(135deg, var(--maroon), var(--maroon-dark));
+    color: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(122, 18, 22, 0.24);
+}
+.pillars-toolbar-note {
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-weight: 500;
+}
+
+/* All 4 Tracks — 2x2 Architectural Spotlight Grid (Zero Moving Canvas) */
+.pillars-arch-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+.pillar-arch-card {
+    --mx: 80%;
+    --my: 15%;
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 18px;
+    padding: 26px 26px 22px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.26s var(--ease-smooth), border-color 0.26s ease, box-shadow 0.26s ease;
+}
+.pillar-arch-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(380px circle at var(--mx) var(--my), rgba(212, 165, 55, 0.13), transparent 62%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.28s ease;
+}
+.pillar-arch-card::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, var(--maroon) 0%, var(--gold-light) 100%);
+    opacity: 0.85;
+}
+.pillar-arch-card:nth-child(even)::after {
+    background: linear-gradient(90deg, var(--gold) 0%, var(--maroon) 100%);
+}
+.pillar-arch-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(122, 18, 22, 0.42);
+    box-shadow: 0 18px 38px rgba(75, 8, 11, 0.11);
+}
+.pillar-arch-card:hover::before {
+    opacity: 1;
+}
+.pillar-arch-top {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+.pillar-arch-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.pillar-arch-num {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--gold);
+    letter-spacing: 0.04em;
+}
+.pillar-arch-kicker {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: var(--maroon-soft);
+    border: 1px solid rgba(122, 18, 22, 0.16);
+    color: var(--maroon);
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    width: fit-content;
+}
+.pillar-arch-card:nth-child(even) .pillar-arch-kicker {
+    background: var(--gold-soft);
+    border-color: rgba(184, 134, 11, 0.28);
+    color: #7A4B08;
+}
+.pillar-arch-emblem {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: linear-gradient(145deg, #4B080B, #7A1216);
+    border: 1px solid rgba(245, 201, 99, 0.45);
+    color: var(--gold-bright);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 8px 18px rgba(75, 8, 11, 0.18);
+}
+.pillar-arch-card:nth-child(even) .pillar-arch-emblem {
+    background: linear-gradient(145deg, #523206, #8F5E0A);
+}
+.pillar-arch-title {
+    position: relative;
+    z-index: 1;
+    font-family: var(--font-display);
+    font-size: 1.18rem;
+    font-weight: 800;
+    color: var(--maroon-dark);
+    line-height: 1.3;
+    margin-bottom: 12px;
+}
+.pillar-arch-tags {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+.pillar-arch-tag {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--ink-soft);
+    font-size: 0.73rem;
+    font-weight: 600;
+}
+.pillar-arch-list {
+    position: relative;
+    z-index: 1;
+    list-style: none;
+    margin: 0 0 18px;
+    padding: 0;
+    display: grid;
+    gap: 9px;
+    flex: 1 1 auto;
+}
+.pillar-arch-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--ink-soft);
+}
+.pillar-arch-list .pa-idx {
+    font-family: var(--font-display);
+    font-size: 0.69rem;
+    font-weight: 800;
+    color: var(--maroon);
+    background: var(--maroon-soft);
+    padding: 2px 6px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    margin-top: 3px;
+}
+.pillar-arch-foot {
+    position: relative;
+    z-index: 1;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.pillar-inspect-btn {
+    background: none;
+    border: none;
+    padding: 4px 0;
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: color 0.18s ease;
+}
+.pillar-inspect-btn:hover {
+    color: var(--maroon);
+}
+
+/* Single-Track Full-Width Editorial Research Dossier */
+.pillar-dossier {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+    animation: dossierReveal 0.28s var(--ease-smooth);
+}
+.pillar-dossier.is-open {
+    display: grid;
+    grid-template-columns: minmax(270px, 0.78fr) minmax(0, 1.42fr);
+}
+@keyframes dossierReveal {
+    from { opacity: 0.4; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+.dossier-spine {
+    background: radial-gradient(circle at 20% 15%, #6D1014 0%, #4B080B 58%, #240507 100%);
+    color: #FFFFFF;
+    padding: 30px 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+    border-right: 3px solid var(--gold-light);
+}
+.dossier-code-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.dossier-num-big {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 3.1rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--gold-bright);
+}
+.dossier-emblem-lg {
+    width: 68px;
+    height: 68px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1.5px solid rgba(245, 201, 99, 0.5);
+    color: var(--gold-bright);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.dossier-spine-kicker {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(245, 201, 99, 0.16);
+    border: 1px solid rgba(245, 201, 99, 0.45);
+    color: #FDE68A;
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+}
+.dossier-spine h3 {
+    color: #FFFFFF;
+    font-size: clamp(1.22rem, 1.8vw, 1.48rem);
+    line-height: 1.28;
+    margin-bottom: 12px;
+}
+.dossier-spine p {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.88rem;
+    margin: 0;
+}
+.dossier-nav-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+.dossier-nav-btn {
+    padding: 7px 12px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.08);
+    color: #FFFFFF;
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+.dossier-nav-btn:hover {
+    background: var(--gold-bright);
+    border-color: var(--gold-bright);
+    color: #1F0608;
+}
+
+.dossier-content {
+    padding: 28px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+.dossier-subgrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    flex: 1 1 auto;
+}
+.dossier-subcard {
+    padding: 15px 16px;
+    border-radius: 12px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.9rem;
+    line-height: 1.52;
+    color: var(--ink);
+}
+.dossier-subcard .sub-idx {
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: var(--maroon);
+    background: var(--maroon-soft);
+    padding: 3px 8px;
+    border-radius: 7px;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+.dossier-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+}
+
+/* ---------- 4. Plan Your Attendance: Exact Demo Journey Rail + Fee Cards ---------- */
+.journey-wrap {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 26px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 26px;
+}
+.journey-rail {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+}
+.journey-line {
+    position: absolute;
+    top: 20px;
+    left: 8%;
+    right: 8%;
+    height: 3px;
+    background: var(--line);
+    z-index: 0;
+}
+.journey-fill {
+    position: absolute;
+    top: 20px;
+    left: 8%;
+    height: 3px;
+    width: 0%;
+    background: linear-gradient(90deg, var(--maroon), var(--gold-light));
+    z-index: 1;
+    transition: width 0.4s var(--ease-smooth);
+}
+.ms-node {
+    position: relative;
+    z-index: 2;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+    padding: 0;
+    touch-action: manipulation;
+}
+.ms-dot {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--line-strong);
+    color: var(--ink-soft);
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s var(--ease-smooth);
+}
+.ms-node.passed .ms-dot {
+    background: var(--maroon-soft);
+    border-color: var(--maroon);
+    color: var(--maroon);
+}
+.ms-node.active .ms-dot {
+    background: var(--maroon);
+    border-color: var(--gold-bright);
+    color: #FFFFFF;
+    transform: scale(1.1);
+    box-shadow: 0 0 0 5px rgba(122, 18, 22, 0.14);
+}
+.ms-date {
+    font-family: var(--font-display);
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: var(--maroon);
+    text-transform: uppercase;
+}
+.ms-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ink);
+}
+.ms-detail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 16px 20px;
+    border-radius: 12px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--gold-light);
+}
+.ms-detail-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* Living Fee Cards (Exact Demo Style) */
+.fee-card {
+    background: var(--surface);
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.25s var(--ease-smooth), border-color 0.2s ease, box-shadow 0.25s ease;
+    box-shadow: var(--shadow-sm);
+}
+.fee-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow);
+}
+.fee-card.selected {
+    border-color: var(--maroon);
+    background: linear-gradient(180deg, #FFFFFF 0%, #FDF8F2 100%);
+    box-shadow: 0 14px 32px rgba(122, 18, 22, 0.12);
+}
+.fee-price {
+    font-family: var(--font-display);
+    font-size: 1.85rem;
+    font-weight: 800;
+    color: var(--maroon);
+    margin: 8px 0 12px;
+}
+.fee-card p {
+    flex: 1 1 auto;
+}
+
+/* ---------- 5. Responsive & Reduced Motion ---------- */
+@media (max-width: 960px) {
+    .pillars-arch-grid {
+        grid-template-columns: 1fr;
+    }
+    .pillar-dossier.is-open {
+        grid-template-columns: 1fr;
+    }
+    .dossier-spine {
+        border-right: none;
+        border-bottom: 3px solid var(--gold-light);
+    }
+}
+@media (max-width: 760px) {
+    .dossier-subgrid {
+        grid-template-columns: 1fr;
+    }
+    .journey-rail {
+        grid-template-columns: 1fr;
+    }
+    .journey-line,
+    .journey-fill {
+        display: none;
+    }
+    .ms-node {
+        flex-direction: row;
+        text-align: left;
+    }
+    .journey-wrap {
+        padding: 18px 16px;
+    }
+    .ms-detail {
+        padding: 14px;
+    }
+    .dossier-content,
+    .dossier-spine,
+    .pillar-arch-card {
+        padding: 20px 16px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pillar-arch-card,
+    .pillar-dossier,
+    .ms-dot,
+    .fee-card,
+    .journey-fill {
+        transition: none !important;
+        animation: none !important;
+    }
+}
