@@ -26,8 +26,8 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Material+Symbols+Rounded:opsz,wght@24,400&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
     <script>if(location.hash&&location.hash.toLowerCase()==="#faq"){location.replace("/faq");}</script>
-    <link rel="stylesheet" href="assets/css/style.css?v=5.3">
-    <link rel="stylesheet" href="assets/css/living-ui.css?v=5.3">
+    <link rel="stylesheet" href="assets/css/style.css?v=5.4">
+    <link rel="stylesheet" href="assets/css/living-ui.css?v=5.4">
     <link rel="describedby" type="text/plain" href="https://icnhaem2027.com/llms.txt">
     <link rel="alternate" type="text/markdown" href="https://icnhaem2027.com/index.md">
     <script type="application/ld+json">
@@ -659,6 +659,31 @@
                     <a class="btn btn-ghost btn-small" style="width:100%;" href="/registration?category=phd">Register as PhD Student &rarr;</a>
                 </article>
             </div>
+
+            <form id="quickLookupForm" class="quick-lookup-card reveal" style="margin-top:26px; margin-bottom:0; max-width:100%;" action="/faq" method="GET" toolname="lookup_icnhaem2027_info" tooldescription="Look up official ICNHAEM-2027 conference dates, registration fees, thematic tracks, abstract submission guidelines, venue, and organizing committee contacts." toolautosubmit>
+                <div class="quick-lookup-grid">
+                    <div class="field">
+                        <label for="ql_topic">Quick Conference Lookup</label>
+                        <select id="ql_topic" name="topic" toolparamtitle="topic" toolparamdescription="Conference information category to retrieve (overview, dates, fees, tracks, abstract, venue, contact).">
+                            <option value="overview">Conference Overview</option>
+                            <option value="dates">Important Dates &amp; Deadlines</option>
+                            <option value="fees">Registration Fees &amp; Categories</option>
+                            <option value="tracks">Four Thematic Tracks</option>
+                            <option value="abstract">Abstract Submission Guidelines</option>
+                            <option value="venue">Venue &amp; Travel (BHU, Varanasi)</option>
+                            <option value="contact">Leadership &amp; Contact Details</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="ql_query">Keyword (optional) &middot; <a href="/faq" style="font-weight:600;">Full FAQs &rarr;</a></label>
+                        <input id="ql_query" name="query" type="text" placeholder="e.g. PhD fee, template, deadline, airport..." toolparamtitle="query" toolparamdescription="Optional keyword or question to filter conference information.">
+                    </div>
+                    <div class="quick-lookup-btn-wrap">
+                        <button type="submit" class="btn btn-primary btn-small" style="width:100%; min-height:44px;">Check Info <span class="material-symbols-rounded" aria-hidden="true">search</span></button>
+                    </div>
+                </div>
+                <div id="quickLookupOutput" class="quick-lookup-output" role="status" aria-live="polite"></div>
+            </form>
         </div>
     </section>
 
@@ -735,8 +760,8 @@
     </div>
 </footer>
 
-<script src="assets/js/main.js?v=5.3" defer></script>
-<script src="assets/js/living-ui.js?v=5.3" defer></script>
+<script src="assets/js/main.js?v=5.4" defer></script>
+<script src="assets/js/living-ui.js?v=5.4" defer></script>
 <script>
 (function () {
     'use strict';
@@ -874,19 +899,56 @@
             inputSchema: { type: 'object', properties: {}, additionalProperties: false },
             annotations: { readOnlyHint: true },
             execute: async function () { return mcpResult(CONF_DATA.contact); }
+        },
+        {
+            name: 'lookup_icnhaem2027_info',
+            description: 'Look up official ICNHAEM-2027 conference dates, registration fees, thematic tracks, abstract submission guidelines, venue, or contacts.',
+            inputSchema: {
+                type: 'object',
+                properties: {
+                    topic: { type: 'string', enum: ['overview', 'dates', 'fees', 'tracks', 'abstract', 'venue', 'contact'], description: 'Information category to retrieve.' },
+                    query: { type: 'string', description: 'Optional keyword or question.' }
+                }
+            },
+            annotations: { readOnlyHint: true },
+            execute: async function (args) {
+                var a = args || {};
+                return mcpResult(resolveLookup(a.topic || 'overview', a.query || ''));
+            }
         }
     ];
 
+    function getBoundStore() {
+        if (typeof window === 'undefined') return null;
+        if (!window.__icnhaemWebMcpStore) {
+            window.__icnhaemWebMcpStore = typeof WeakSet === 'function' ? new WeakSet() : [];
+        }
+        return window.__icnhaemWebMcpStore;
+    }
+
+    function isCtxBound(ctx) {
+        var store = getBoundStore();
+        if (!store) return false;
+        return typeof store.has === 'function' ? store.has(ctx) : store.indexOf(ctx) !== -1;
+    }
+
+    function markCtxBound(ctx) {
+        var store = getBoundStore();
+        if (!store) return;
+        if (typeof store.add === 'function') store.add(ctx);
+        else if (store.indexOf(ctx) === -1) store.push(ctx);
+    }
+
     function registerOnContext(ctx) {
-        if (!ctx || ctx.__icnhaemToolsBound) return;
+        if (!ctx || isCtxBound(ctx)) return;
         try {
             if (typeof ctx.registerTool === 'function') {
-                ctx.__icnhaemToolsBound = true;
+                markCtxBound(ctx);
                 WEBMCP_TOOLS.forEach(function (tool) {
                     try { ctx.registerTool(tool); } catch (e) {}
                 });
             } else if (typeof ctx.provideContext === 'function') {
-                ctx.__icnhaemToolsBound = true;
+                markCtxBound(ctx);
                 ctx.provideContext({ tools: WEBMCP_TOOLS });
             }
         } catch (err) {}
@@ -894,8 +956,8 @@
 
     function registerAllWebMcp() {
         var contexts = [];
-        try { if (typeof document !== 'undefined' && document.modelContext) contexts.push(document.modelContext); } catch (e) {}
-        try { if (typeof navigator !== 'undefined' && navigator.modelContext && contexts.indexOf(navigator.modelContext) === -1) contexts.push(navigator.modelContext); } catch (e) {}
+        try { if (typeof navigator !== 'undefined' && navigator.modelContext) contexts.push(navigator.modelContext); } catch (e) {}
+        try { if (typeof document !== 'undefined' && document.modelContext && contexts.indexOf(document.modelContext) === -1) contexts.push(document.modelContext); } catch (e) {}
         contexts.forEach(registerOnContext);
     }
 
