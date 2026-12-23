@@ -50,7 +50,7 @@
     inset: 0;
     z-index: 1;
     pointer-events: none;
-    background: radial-gradient(ellipse at 65% 45%, transparent 35%, rgba(22, 3, 5, 0.28) 100%);
+    background: radial-gradient(ellipse at 65% 45%, transparent 32%, rgba(22, 3, 5, 0.32) 100%);
 }
 .hero.hero-living .hero-inner {
     position: relative;
