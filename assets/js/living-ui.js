@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ICNHAEM-2027 — Modular Living UI Engine (v5.4)
+   ICNHAEM-2027 — Modular Living UI Engine (v5.5)
    1. Scroll Progress Bar
    2. Graphene Lattice Hero Canvas (Exact Demo Physics — No Play/Pause Button)
    3. Editorial Architectural Track Showcase (Static SVG + Spotlight Hover + Dossier)
@@ -36,209 +36,140 @@
         var ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        var width = 0;
-        var height = 0;
-        var dpr = Math.min(window.devicePixelRatio || 1, 2);
-        var nodes = [];
-        var edges = [];
-        var ripples = [];
-        var pointer = { x: -9999, y: -9999, active: false };
-        var t = 0;
+        var gW = 0, gH = 0;
+        var gPointer = { x: -999, y: -999, active: false };
+        var gNodes = [];
+        var gRipples = [];
 
-        function buildLattice() {
-            var rect = container.getBoundingClientRect();
-            if (rect.width < 10 || rect.height < 10) return;
-            width = Math.max(300, Math.floor(rect.width));
-            height = Math.max(160, Math.floor(rect.height));
-            canvas.width = Math.floor(width * dpr);
-            canvas.height = Math.floor(height * dpr);
-            canvas.style.width = width + 'px';
-            canvas.style.height = height + 'px';
+        function resize() {
+            var r = container.getBoundingClientRect();
+            if (r.width < 10 || r.height < 10) return;
+            gW = r.width;
+            gH = r.height;
+            var dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.floor(gW * dpr);
+            canvas.height = Math.floor(gH * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-            nodes = [];
-            edges = [];
-
-            var r = isAmbient ? 36 : (width < 640 ? 28 : 34);
-            var dx = r * 1.5;
-            var dy = r * Math.sqrt(3);
-            var cols = Math.ceil(width / dx) + 3;
-            var rows = Math.ceil(height / dy) + 3;
-            var idxMap = {};
-
-            for (var c = -1; c <= cols; c++) {
-                for (var row = -1; row <= rows; row++) {
-                    var cx = c * dx;
-                    var cy = row * dy + (c % 2 !== 0 ? dy * 0.5 : 0);
-                    var a1x = cx - r * 0.5;
-                    var a1y = cy;
-                    var a2x = cx + r * 0.5;
-                    var a2y = cy;
-                    var k1 = Math.round(a1x) + ',' + Math.round(a1y);
-                    var k2 = Math.round(a2x) + ',' + Math.round(a2y);
-
-                    if (idxMap[k1] === undefined) {
-                        idxMap[k1] = nodes.length;
-                        nodes.push({
-                            bx: a1x, by: a1y, x: a1x, y: a1y,
-                            phase: (c * 0.45 + row * 0.72),
-                            accent: ((c * 7 + row * 13) & 15) === 0
-                        });
-                    }
-                    if (idxMap[k2] === undefined) {
-                        idxMap[k2] = nodes.length;
-                        nodes.push({
-                            bx: a2x, by: a2y, x: a2x, y: a2y,
-                            phase: (c * 0.45 + row * 0.72 + 1.1),
-                            accent: ((c * 11 + row * 5) & 15) === 0
-                        });
-                    }
-                }
-            }
-
-            // Nearest-neighbor covalent carbon bonds only (pure 3-connected honeycomb hexagons)
-            var maxDist = r * 1.16;
-            var maxDistSq = maxDist * maxDist;
-            for (var i = 0; i < nodes.length; i++) {
-                for (var j = i + 1; j < nodes.length; j++) {
-                    var ddx = nodes[i].bx - nodes[j].bx;
-                    if (Math.abs(ddx) > maxDist) continue;
-                    var ddy = nodes[i].by - nodes[j].by;
-                    if (Math.abs(ddy) > maxDist) continue;
-                    var d2 = ddx * ddx + ddy * ddy;
-                    if (d2 > 4 && d2 <= maxDistSq) {
-                        edges.push([i, j]);
-                    }
+            gNodes = [];
+            var sx = isAmbient ? 80 : 72;
+            var sy = isAmbient ? 68 : 62;
+            for (var row = -1; row * sy < gH + sy; row++) {
+                for (var col = -1; col * sx < gW + sx; col++) {
+                    var ox = col * sx + (row % 2 ? sx * 0.5 : 0);
+                    var oy = row * sy;
+                    gNodes.push({
+                        bx: ox,
+                        by: oy,
+                        x: ox,
+                        y: oy,
+                        p: col * 0.45 + row * 0.65,
+                        gold: ((col * 7 + row * 11) % 9 === 0)
+                    });
                 }
             }
         }
 
-        function drawFrame() {
-            t += isAmbient ? 0.011 : 0.016;
-            ctx.clearRect(0, 0, width, height);
+        function draw(sec) {
+            ctx.clearRect(0, 0, gW, gH);
+            var tm = sec;
 
-            for (var rIdx = ripples.length - 1; rIdx >= 0; rIdx--) {
-                var rp = ripples[rIdx];
-                rp.radius += 5.2;
-                rp.alpha *= 0.96;
-                if (rp.alpha < 0.02 || rp.radius > Math.max(width, height) * 0.85) {
-                    ripples.splice(rIdx, 1);
+            for (var i = 0; i < gNodes.length; i++) {
+                var n = gNodes[i];
+                var amp = isAmbient ? 2.6 : 4.5;
+                var tx = n.bx + Math.sin(tm * 0.85 + n.p) * amp;
+                var ty = n.by + Math.cos(tm * 0.75 + n.p) * amp;
+                if (!isAmbient && gPointer.active) {
+                    var dx = gPointer.x - tx;
+                    var dy = gPointer.y - ty;
+                    var dist = Math.hypot(dx, dy);
+                    if (dist < 175 && dist > 1) {
+                        var pull = (1 - dist / 175) * 16;
+                        tx += (dx / dist) * pull;
+                        ty += (dy / dist) * pull;
+                    }
+                }
+                n.x += (tx - n.x) * 0.14;
+                n.y += (ty - n.y) * 0.14;
+            }
+
+            var maxEdge = isAmbient ? 92 : 84;
+            var baseEdgeAlpha = isAmbient ? 0.13 : 0.2;
+            var lineBoost = isAmbient ? 0.03 : 0.05;
+            ctx.lineWidth = 1;
+
+            for (var a = 0; a < gNodes.length; a++) {
+                var na = gNodes[a];
+                for (var b = a + 1; b < gNodes.length; b++) {
+                    var nb = gNodes[b];
+                    if (Math.abs(na.x - nb.x) > maxEdge || Math.abs(na.y - nb.y) > maxEdge) continue;
+                    var d = Math.hypot(na.x - nb.x, na.y - nb.y);
+                    if (d < maxEdge) {
+                        var nearCursor = (!isAmbient && gPointer.active)
+                            ? Math.max(0, 1 - Math.hypot((na.x + nb.x) / 2 - gPointer.x, (na.y + nb.y) / 2 - gPointer.y) / 180)
+                            : 0;
+                        var edgeFade = Math.min(1, (maxEdge - d) / 8);
+                        var alpha = Math.min(0.85, (1 - d / maxEdge) * (baseEdgeAlpha + nearCursor * 0.45) + lineBoost * edgeFade);
+                        ctx.strokeStyle = 'rgba(245, 201, 99,' + alpha.toFixed(3) + ')';
+                        ctx.beginPath();
+                        ctx.moveTo(na.x, na.y);
+                        ctx.lineTo(nb.x, nb.y);
+                        ctx.stroke();
+                    }
                 }
             }
 
-            var influenceR = isAmbient ? 120 : 175;
-            var influenceSq = influenceR * influenceR;
-
-            for (var i = 0; i < nodes.length; i++) {
-                var nd = nodes[i];
-                var waveX = Math.cos(t + nd.phase) * (isAmbient ? 1.6 : 2.6);
-                var waveY = Math.sin(t * 0.9 + nd.phase) * (isAmbient ? 1.6 : 3.0);
-                var ox = nd.bx + waveX;
-                var oy = nd.by + waveY;
-                var energy = 0;
-
-                if (!isAmbient && pointer.active) {
-                    var pdx = ox - pointer.x;
-                    var pdy = oy - pointer.y;
-                    var pd2 = pdx * pdx + pdy * pdy;
-                    if (pd2 < influenceSq) {
-                        var factor = 1 - Math.sqrt(pd2) / influenceR;
-                        energy = Math.max(energy, factor);
-                        ox += pdx * factor * 0.06;
-                        oy += pdy * factor * 0.06;
-                    }
-                }
-
-                for (var k = 0; k < ripples.length; k++) {
-                    var rp2 = ripples[k];
-                    var rdx = ox - rp2.x;
-                    var rdy = oy - rp2.y;
-                    var dist = Math.sqrt(rdx * rdx + rdy * rdy);
-                    var ringDelta = Math.abs(dist - rp2.radius);
-                    if (ringDelta < 46) {
-                        energy = Math.max(energy, (1 - ringDelta / 46) * rp2.alpha);
-                    }
-                }
-
-                nd.x = ox;
-                nd.y = oy;
-                nd.energy = energy;
-            }
-
-            // Delicate hexagonal graphene bonds
-            var baseAlpha = isAmbient ? 0.10 : 0.16;
-            for (var e = 0; e < edges.length; e++) {
-                var a = nodes[edges[e][0]];
-                var b = nodes[edges[e][1]];
-                var en = Math.max(a.energy || 0, b.energy || 0);
-                if (en > 0.06) {
-                    ctx.strokeStyle = 'rgba(245, 201, 99, ' + Math.min(0.75, baseAlpha + en * 0.58).toFixed(3) + ')';
-                    ctx.lineWidth = 1.0 + en * 0.85;
-                } else {
-                    ctx.strokeStyle = 'rgba(253, 230, 138, ' + baseAlpha + ')';
-                    ctx.lineWidth = isAmbient ? 0.85 : 1.0;
-                }
+            for (var k = 0; k < gNodes.length; k++) {
+                var nd = gNodes[k];
+                var cBoost = (!isAmbient && gPointer.active)
+                    ? Math.max(0, 1 - Math.hypot(nd.x - gPointer.x, nd.y - gPointer.y) / 160)
+                    : 0;
                 ctx.beginPath();
-                ctx.moveTo(a.x, a.y);
-                ctx.lineTo(b.x, b.y);
-                ctx.stroke();
+                ctx.arc(nd.x, nd.y, (nd.gold ? 3 : 1.7) + cBoost * 1.8, 0, Math.PI * 2);
+                ctx.fillStyle = (nd.gold || cBoost > 0.3)
+                    ? (isAmbient ? 'rgba(245, 201, 99, 0.55)' : 'rgba(245, 201, 99, 0.9)')
+                    : (isAmbient ? 'rgba(255, 232, 179, 0.24)' : 'rgba(255, 232, 179, 0.38)');
+                ctx.fill();
             }
 
-            // Crisp carbon vertices & subtle gold dopant nodes
-            for (var v = 0; v < nodes.length; v++) {
-                var pt = nodes[v];
-                var eVal = pt.energy || 0;
-                if (!pt.accent && eVal < 0.08) {
-                    ctx.fillStyle = isAmbient ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.24)';
-                    ctx.beginPath();
-                    ctx.arc(pt.x, pt.y, isAmbient ? 1.3 : 1.6, 0, Math.PI * 2);
-                    ctx.fill();
-                } else {
-                    var glowR = (pt.accent ? 2.3 : 1.7) + eVal * 1.9;
-                    ctx.fillStyle = 'rgba(245, 201, 99, ' + Math.min(0.92, 0.40 + eVal * 0.52).toFixed(3) + ')';
-                    ctx.beginPath();
-                    ctx.arc(pt.x, pt.y, glowR, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-            }
-
-            // Expanding click energy ripples
-            for (var rk = 0; rk < ripples.length; rk++) {
-                var rr = ripples[rk];
-                ctx.strokeStyle = 'rgba(245, 201, 99, ' + (rr.alpha * 0.50).toFixed(3) + ')';
+            for (var r = gRipples.length - 1; r >= 0; r--) {
+                var rp = gRipples[r];
+                rp.r += 3.5;
+                rp.a *= 0.94;
+                ctx.beginPath();
+                ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(245, 201, 99,' + rp.a.toFixed(3) + ')';
                 ctx.lineWidth = 1.6;
-                ctx.beginPath();
-                ctx.arc(rr.x, rr.y, rr.radius, 0, Math.PI * 2);
                 ctx.stroke();
+                if (rp.a < 0.03) gRipples.splice(r, 1);
             }
         }
 
         if (!isAmbient) {
-            container.addEventListener('pointermove', function (ev) {
-                var rect = container.getBoundingClientRect();
-                pointer.x = ev.clientX - rect.left;
-                pointer.y = ev.clientY - rect.top;
-                pointer.active = true;
+            container.addEventListener('pointermove', function (e) {
+                var r = container.getBoundingClientRect();
+                gPointer.x = e.clientX - r.left;
+                gPointer.y = e.clientY - r.top;
+                gPointer.active = true;
             });
             container.addEventListener('pointerleave', function () {
-                pointer.active = false;
+                gPointer.active = false;
             });
-            container.addEventListener('click', function (ev) {
-                if (ev.target.closest('a, button')) return;
-                var rect = container.getBoundingClientRect();
-                ripples.push({ x: ev.clientX - rect.left, y: ev.clientY - rect.top, radius: 10, alpha: 0.9 });
+            container.addEventListener('click', function (e) {
+                if (e.target.closest('a, button')) return;
+                var r = container.getBoundingClientRect();
+                gRipples.push({ x: e.clientX - r.left, y: e.clientY - r.top, r: 8, a: 0.85 });
             });
         }
 
         var resizeTimer = null;
         window.addEventListener('resize', function () {
             clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(buildLattice, 120);
+            resizeTimer = setTimeout(resize, 120);
         }, { passive: true });
 
-        buildLattice();
-        function loop() {
-            if (!document.hidden) drawFrame();
+        resize();
+        function loop(ts) {
+            if (!document.hidden) draw(ts * 0.001);
             window.requestAnimationFrame(loop);
         }
         window.requestAnimationFrame(loop);
