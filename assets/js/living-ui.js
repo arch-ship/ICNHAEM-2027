@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ICNHAEM-2027 — Modular Living UI Engine (v5.3)
+   ICNHAEM-2027 — Modular Living UI Engine (v5.4)
    1. Scroll Progress Bar
    2. Graphene Lattice Hero Canvas (Exact Demo Physics — No Play/Pause Button)
    3. Editorial Architectural Track Showcase (Static SVG + Spotlight Hover + Dossier)
@@ -71,19 +71,19 @@
 
         function draw(sec) {
             ctx.clearRect(0, 0, gW, gH);
-            var tm = prefersReduced ? 0 : sec;
+            var tm = sec;
 
             for (var i = 0; i < gNodes.length; i++) {
                 var n = gNodes[i];
                 var amp = isAmbient ? 2.6 : 4.5;
                 var tx = n.bx + Math.sin(tm * 0.85 + n.p) * amp;
                 var ty = n.by + Math.cos(tm * 0.75 + n.p) * amp;
-                if (!isAmbient && gPointer.active && !prefersReduced) {
+                if (!isAmbient && gPointer.active) {
                     var dx = gPointer.x - tx;
                     var dy = gPointer.y - ty;
                     var dist = Math.hypot(dx, dy);
-                    if (dist < 175 && dist > 1) {
-                        var pull = (1 - dist / 175) * 16;
+                    if (dist < 185 && dist > 1) {
+                        var pull = (1 - dist / 185) * 16;
                         tx += (dx / dist) * pull;
                         ty += (dy / dist) * pull;
                     }
@@ -92,9 +92,8 @@
                 n.y += (ty - n.y) * 0.14;
             }
 
-            var maxEdge = isAmbient ? 92 : 84;
-            var baseEdgeAlpha = isAmbient ? 0.13 : 0.2;
-            ctx.lineWidth = 1;
+            var maxEdge = isAmbient ? 98 : 96;
+            var baseEdgeAlpha = isAmbient ? 0.15 : 0.25;
 
             for (var a = 0; a < gNodes.length; a++) {
                 var na = gNodes[a];
@@ -104,10 +103,12 @@
                     var d = Math.hypot(na.x - nb.x, na.y - nb.y);
                     if (d < maxEdge) {
                         var nearCursor = (!isAmbient && gPointer.active)
-                            ? Math.max(0, 1 - Math.hypot((na.x + nb.x) / 2 - gPointer.x, (na.y + nb.y) / 2 - gPointer.y) / 180)
+                            ? Math.max(0, 1 - Math.hypot((na.x + nb.x) / 2 - gPointer.x, (na.y + nb.y) / 2 - gPointer.y) / 200)
                             : 0;
-                        var alpha = (1 - d / maxEdge) * (baseEdgeAlpha + nearCursor * 0.45);
+                        var distFade = Math.min(1, (maxEdge - d) / 26);
+                        var alpha = Math.min(0.85, distFade * (baseEdgeAlpha + nearCursor * 0.55));
                         ctx.strokeStyle = 'rgba(245, 201, 99,' + alpha.toFixed(3) + ')';
+                        ctx.lineWidth = (isAmbient ? 0.95 : 1.1) + nearCursor * 0.9;
                         ctx.beginPath();
                         ctx.moveTo(na.x, na.y);
                         ctx.lineTo(nb.x, nb.y);
@@ -166,10 +167,6 @@
         }, { passive: true });
 
         resize();
-        if (prefersReduced) {
-            draw(0);
-            return;
-        }
         function loop(ts) {
             if (!document.hidden) draw(ts * 0.001);
             window.requestAnimationFrame(loop);
