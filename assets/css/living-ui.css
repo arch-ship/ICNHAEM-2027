@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ICNHAEM-2027 — Modular Living UI Stylesheet (v5.4)
+   ICNHAEM-2027 — Modular Living UI Stylesheet (v5.5)
    1. Scroll Progress Bar
    2. Living Graphene Lattice Hero (Exact Demo Radial Maroon + Vignette, No Play/Pause)
    3. Editorial Architectural Track Showcase (Four Pillars — Static SVG + Spotlight Hover)
@@ -50,7 +50,7 @@
     inset: 0;
     z-index: 1;
     pointer-events: none;
-    background: radial-gradient(ellipse at 65% 45%, transparent 32%, rgba(22, 3, 5, 0.32) 100%);
+    background: radial-gradient(ellipse at 70% 45%, transparent 15%, rgba(22, 3, 5, 0.55) 100%);
 }
 .hero.hero-living .hero-inner {
     position: relative;
