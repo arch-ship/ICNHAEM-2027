@@ -1,5 +1,5 @@
 /* ICNHAEM-2027 Lightweight PWA Service Worker (Offline Shell Only — Never Caches /api/ or POST) */
-const CACHE_NAME = 'icnhaem-2027-v5.5';
+const CACHE_NAME = 'icnhaem-2027-v5.6';
 const CORE_ASSETS = [
     '/',
     '/about',
